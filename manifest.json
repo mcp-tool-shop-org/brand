@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generated": "2026-11-26T17:41:24.738Z",
+  "generated": "2026-12-02T08:56:54.952Z",
   "algorithm": "sha256",
   "assets": {
     "logos/Attestia-Desktop/readme.png": {
@@ -1153,6 +1153,12 @@
     "logos/portlight-desktop/readme.png": {
       "hash": "sha256:335376f8f97b64b8ae56eb1f0efde6e2c3e1a034e5b0c093144dabed1bbdeacb",
       "size": 1735868,
+      "format": "png",
+      "role": "primary"
+    },
+    "logos/portlight-horizons/readme.png": {
+      "hash": "sha256:4f37fe5df888760f632371f5b0185216c960e6aa9774db5e5af0bfc8d450faa0",
+      "size": 1220611,
       "format": "png",
       "role": "primary"
     },
