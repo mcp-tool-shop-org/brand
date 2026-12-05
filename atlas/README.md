@@ -1,14 +1,17 @@
 # brand: how it works
 
-Mapped at 2026-11-12 from commit 4cf45de by Atlas 1.26.0.
+Mapped at 2026-12-05 from commit d0436e2 by Atlas 1.28.0.
 
 ## What this is
 
-11 parts, mostly images (278 files) and Markdown (60); code in TypeScript (40), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 5 doors; the busiest is CI, which reaches 4 parts. It publishes to npm. It deploys a site to GitHub Pages. People run brand.
+11 parts, mostly images (281 files) and Markdown (60); code in TypeScript (40), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 5 doors; the busiest is CI, which reaches 4 parts. It publishes to npm. It deploys a site to GitHub Pages. People run brand.
 
-## What changed since 2026-11-11 (a1e2dc8)
+## What changed since 2026-11-12 (4cf45de)
 
-Nothing structural changed since 2026-11-11; 8 files changed content.
+- logos/colab-runner/readme.png is now read by manifest.json.
+- logos/merchant-league/readme.png is now read by manifest.json.
+- logos/portlight-horizons/readme.png is now read by manifest.json.
+- 3 files added and 5 changed content, across 4 parts.
 
 ## What comes in
 
@@ -75,7 +78,7 @@ Every tracked place code writes here is edited by people too; see Hand-authored.
 
 People write .claude/, .githooks/, .github/, assets/, docs/, logos/ and site/. Nothing in this repository writes to them.
 
-- **manifest.json** is written by .github/workflows/sync.yml, and by people: 56 of its 57 commits in the window are theirs.
+- **manifest.json** is written by .github/workflows/sync.yml, and by people: 61 of its 62 commits in the window are theirs.
 
 ## Where to start
 
