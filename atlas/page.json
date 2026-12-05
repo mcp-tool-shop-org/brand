@@ -10,8 +10,8 @@
   ],
   "authoredWritten": [
     {
-      "byPeople": 56,
-      "commits": 57,
+      "byPeople": 61,
+      "commits": 62,
       "place": "manifest.json",
       "writers": [
         ".github/workflows/sync.yml"
@@ -72,24 +72,50 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
-      "changed": 8,
+      "added": 3,
+      "assigned": 0,
+      "changed": 5,
       "moved": 0,
-      "parts": 1,
-      "removed": 0
+      "parts": 4,
+      "removed": 0,
+      "unassigned": 0
     },
     "items": [
       {
+        "kind": "landing",
+        "sentence": "logos/colab-runner/readme.png is now read by manifest.json.",
+        "subjects": [
+          "logos/colab-runner/readme.png",
+          "manifest.json"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "logos/merchant-league/readme.png is now read by manifest.json.",
+        "subjects": [
+          "logos/merchant-league/readme.png",
+          "manifest.json"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "logos/portlight-horizons/readme.png is now read by manifest.json.",
+        "subjects": [
+          "logos/portlight-horizons/readme.png",
+          "manifest.json"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-11-11; 8 files changed content.",
+        "sentence": "3 files added and 5 changed content, across 4 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "a1e2dc812dae699cd86b14685d2dbd27d3acd7d8",
-      "generatedAt": "2026-11-11T22:10:49.632Z"
+      "commit": "4cf45de12c53e41f24e92a2c58b37c26d4e6d169",
+      "generatedAt": "2026-11-12T17:56:30.193Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [],
   "changesTogetherNote": [
@@ -97,9 +123,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 2,
-  "commit": "4cf45de12c53e41f24e92a2c58b37c26d4e6d169",
+  "commit": "d0436e24205bc71300bbbcb561d50bc052d15827",
   "defaultBranch": "main",
-  "derived": "11 parts, mostly images (278 files) and Markdown (60); code in TypeScript (40), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 5 doors; the busiest is CI, which reaches 4 parts. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
+  "derived": "11 parts, mostly images (281 files) and Markdown (60); code in TypeScript (40), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 5 doors; the busiest is CI, which reaches 4 parts. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
   "doors": [
     {
       "builds": [
@@ -377,9 +403,9 @@
       "to": "src"
     }
   ],
-  "engine": "1.26.0",
+  "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-11-12T17:56:30.193Z",
+  "generatedAt": "2026-12-05T18:44:36.968Z",
   "limits": [
     "6 reads use paths built at run time and are not named here.",
     "24 writes and 66 reads go to a path their caller passes, not to this repository.",
