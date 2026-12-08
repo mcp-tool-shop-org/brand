@@ -432,10 +432,25 @@ function isImgInsideComment(
  */
 function updateCommentCarry(carryIn: boolean, line: string): boolean {
   let open = carryIn;
-  const tokenRe = /<!--|-->/g;
-  let m: RegExpExecArray | null;
-  while ((m = tokenRe.exec(line)) !== null) {
-    open = m[0] === '<!--';
+  let pos = 0;
+  while (pos < line.length) {
+    if (!open) {
+      const openIdx = line.indexOf('<!--', pos);
+      if (openIdx === -1) break;
+      open = true;
+      pos = openIdx + 4;
+    } else {
+      const closeIdx = line.indexOf('-->', pos);
+      const bangCloseIdx = line.indexOf('--!>', pos);
+      if (closeIdx === -1 && bangCloseIdx === -1) break;
+      if (closeIdx !== -1 && (bangCloseIdx === -1 || closeIdx < bangCloseIdx)) {
+        open = false;
+        pos = closeIdx + 3;
+      } else {
+        open = false;
+        pos = bangCloseIdx + 4;
+      }
+    }
   }
   return open;
 }
