@@ -177,6 +177,30 @@ export function parseModelView(raw: string, path: string): ModelView {
           fail(path, `${at}.palette[${j}] must be a "#rrggbb" hex string, got ${JSON.stringify(colour)}.`);
         }
       }
+    } else if (c.palette !== undefined) {
+      if (!Array.isArray(c.palette)) {
+        fail(path, `${at}.palette must be an array of "#rrggbb" hex strings.`);
+      }
+      for (const [j, colour] of c.palette.entries()) {
+        if (typeof colour !== 'string' || !HEX_COLOUR.test(colour)) {
+          fail(path, `${at}.palette[${j}] must be a "#rrggbb" hex string, got ${JSON.stringify(colour)}.`);
+        }
+      }
+    }
+
+    if (c.legend !== undefined) {
+      if (typeof c.legend !== 'object' || c.legend === null || Array.isArray(c.legend)) {
+        fail(path, `${at}.legend must be an object mapping colours to labels.`);
+      }
+      for (const [k, val] of Object.entries(c.legend as Record<string, unknown>)) {
+        if (typeof val !== 'string') {
+          fail(path, `${at}.legend[${JSON.stringify(k)}] must be a string.`);
+        }
+      }
+    }
+
+    if (c.caption !== undefined && typeof c.caption !== 'string') {
+      fail(path, `${at}.caption must be a string.`);
     }
 
     return {
@@ -185,19 +209,43 @@ export function parseModelView(raw: string, path: string): ModelView {
       texture: c.texture as string,
       filter: c.filter,
       categorical: c.categorical,
-      ...(c.palette ? { palette: c.palette as string[] } : {}),
-      ...(c.legend ? { legend: c.legend as Record<string, string> } : {}),
-      ...(c.caption ? { caption: c.caption as string } : {}),
+      ...(c.palette !== undefined ? { palette: c.palette as string[] } : {}),
+      ...(c.legend !== undefined ? { legend: c.legend as Record<string, string> } : {}),
+      ...(c.caption !== undefined ? { caption: c.caption } : {}),
     };
   });
+
+  if (v.subject !== undefined && typeof v.subject !== 'string') {
+    fail(path, '"subject" must be a string.');
+  }
+  if (v.provenance !== undefined && (typeof v.provenance !== 'object' || v.provenance === null || Array.isArray(v.provenance))) {
+    fail(path, '"provenance" must be an object.');
+  }
+  if (v.cameras !== undefined) {
+    if (!Array.isArray(v.cameras)) {
+      fail(path, '"cameras" must be an array.');
+    }
+    for (const [i, cam] of v.cameras.entries()) {
+      if (typeof cam !== 'object' || cam === null || Array.isArray(cam)) {
+        fail(path, `cameras[${i}] must be an object.`);
+      }
+      const rec = cam as Record<string, unknown>;
+      if (typeof rec.label !== 'string' || typeof rec.orbit !== 'string') {
+        fail(path, `cameras[${i}] must have string "label" and "orbit" fields.`);
+      }
+    }
+  }
+  if (v.budget !== undefined && (typeof v.budget !== 'object' || v.budget === null || Array.isArray(v.budget))) {
+    fail(path, '"budget" must be an object.');
+  }
 
   return {
     schema: v.schema as string,
     asset: v.asset as string,
     ...(typeof v.subject === 'string' ? { subject: v.subject } : {}),
-    ...(v.provenance ? { provenance: v.provenance as ModelViewProvenance } : {}),
+    ...(v.provenance !== undefined ? { provenance: v.provenance as ModelViewProvenance } : {}),
     channels,
-    ...(Array.isArray(v.cameras) ? { cameras: v.cameras as ModelViewCamera[] } : {}),
-    ...(v.budget ? { budget: v.budget as ModelView['budget'] } : {}),
+    ...(v.cameras !== undefined ? { cameras: v.cameras as ModelViewCamera[] } : {}),
+    ...(v.budget !== undefined ? { budget: v.budget as ModelView['budget'] } : {}),
   };
 }

@@ -184,7 +184,7 @@ export function describeSuppressedMarkerCandidate(candidate: SuppressedMarkerCan
  */
 function parseAttrs(raw: string, context: string): { slug: string; gallery?: string } {
   const trimmed = raw.trim();
-  const attrs: Record<string, string> = {};
+  const attrs: Record<string, string> = Object.create(null) as Record<string, string>;
 
   if (trimmed.length > 0) {
     // Validate the WHOLE fragment is composed of key="value" pairs
@@ -590,8 +590,9 @@ function naturalCompare(a: string, b: string): number {
     const aIsNum = /^\d+$/.test(ap);
     const bIsNum = /^\d+$/.test(bp);
     if (aIsNum && bIsNum) {
-      const diff = Number(ap) - Number(bp);
-      if (diff !== 0) return diff;
+      const aBig = BigInt(ap);
+      const bBig = BigInt(bp);
+      if (aBig !== bBig) return aBig < bBig ? -1 : 1;
       // Equal numeric value but different literal (e.g. "01" vs "1") —
       // fall back to string compare of the literal so output is still
       // deterministic and stable.

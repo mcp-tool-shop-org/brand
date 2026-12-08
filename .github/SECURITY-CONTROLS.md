@@ -8,7 +8,7 @@ reporting policy — edit that one for disclosure process, edit this one for
 "what does our own control actually do."
 
 State below was measured directly against this repo (branch protection API,
-commit signature status, presence of CODEOWNERS), not estimated. Re-measure
+commit signature status), not estimated. Re-measure
 before trusting a stale copy of this table.
 
 ## What the SHA-256 manifest actually defends against
@@ -51,7 +51,6 @@ scenario this document exists to name plainly, because the fix is not
 | Control | Status today | What it would add |
 |---|---|---|
 | Required PR review | **Not enabled** — measured: 0 required reviews on the default branch | A second set of eyes on every change to `main`, including to `logos/`/`manifest.json`. Without this, a direct push (or a self-approved PR) bypasses review entirely. |
-| CODEOWNERS ([`.github/CODEOWNERS`](CODEOWNERS)) | **File exists (this change), advisory only** | Scopes *whose* review matters for `/logos/**`, `/manifest.json`, `/.github/**`, `/scripts/**`. Has zero enforcement power on its own — see the file's own header. Only becomes a real gate once "Require review from Code Owners" is turned on above. |
 | `enforce_admins: true` | **Not enabled** — measured: `false` | Without this, an org/repo admin (which includes anyone with direct push rights in practice) can bypass branch protection entirely, review requirements included. This is usually the actual gap, not the review rule itself. |
 | Required signed commits | **Not enabled** — measured: 0 signed commits in history | Git commit `author`/`committer` fields are self-reported strings, not verified today. Anyone with write access can `git config user.name "github-actions[bot]"` and the commit looks identical to a real bot commit in `git log`, `gh api .../commits`, and the GitHub UI's non-verified view. Signed + verified commits (GPG/SSH, with "Require signed commits" enabled) would make that forgery cryptographically detectable. |
 | Sync tripwire (this change) | **Enabled** — [`scripts/sync-org-logos.sh`](../scripts/sync-org-logos.sh) `last_commit_info_for_path()` + `.github/workflows/sync.yml` step `Open issue on suspicious logo divergence` | See below — an independent witness, not a replacement for the controls above. |

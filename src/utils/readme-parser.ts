@@ -355,27 +355,28 @@ function forEachLogoImg(
       });
     }
 
-    // Update bookkeeping for the next iteration.
-    anchorOpenFromPriorLine = updateAnchorCarry(anchorOpenFromPriorLine, line);
-    commentOpenFromPriorLine = updateCommentCarry(commentOpenFromPriorLine, line);
+    // Update bookkeeping for the next iteration only outside code blocks so an
+    // unclosed `<a>` or `<!--` in a documentation example never leaks across.
+    if (!inCodeContext) {
+      anchorOpenFromPriorLine = updateAnchorCarry(anchorOpenFromPriorLine, line);
+      commentOpenFromPriorLine = updateCommentCarry(commentOpenFromPriorLine, line);
+    }
   }
 }
 
 /**
  * Given the anchor-open-carry state coming INTO this line and the line text,
- * return the anchor-open-carry state going OUT of this line. Counts <a> opens
- * and </a> closes; the net delta is added to the carry-in flag, treated as a
- * boolean (any positive net = still open).
+ * return the anchor-open-carry state going OUT of this line by scanning
+ * `<a>` and `</a>` tokens in document order.
  */
 function updateAnchorCarry(carryIn: boolean, line: string): boolean {
-  let opens = 0;
-  let closes = 0;
-  const openRe = /<a\b[^>]*>/gi;
-  const closeRe = /<\/a\s*>/gi;
-  while (openRe.exec(line) !== null) opens++;
-  while (closeRe.exec(line) !== null) closes++;
-  const depth = (carryIn ? 1 : 0) + opens - closes;
-  return depth > 0;
+  let open = carryIn;
+  const tokenRe = /<a\b[^>]*>|<\/a\s*>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = tokenRe.exec(line)) !== null) {
+    open = m[0].startsWith('</') ? false : true;
+  }
+  return open;
 }
 
 /**
@@ -430,14 +431,28 @@ function isImgInsideComment(
  * `<a>`/`</a>`.
  */
 function updateCommentCarry(carryIn: boolean, line: string): boolean {
-  let opens = 0;
-  let closes = 0;
-  const openRe = /<!--/g;
-  const closeRe = /-->/g;
-  while (openRe.exec(line) !== null) opens++;
-  while (closeRe.exec(line) !== null) closes++;
-  const depth = (carryIn ? 1 : 0) + opens - closes;
-  return depth > 0;
+  let open = carryIn;
+  let pos = 0;
+  while (pos < line.length) {
+    if (!open) {
+      const openIdx = line.indexOf('<!--', pos);
+      if (openIdx === -1) break;
+      open = true;
+      pos = openIdx + 4;
+    } else {
+      const closeIdx = line.indexOf('-->', pos);
+      const bangCloseIdx = line.indexOf('--!>', pos);
+      if (closeIdx === -1 && bangCloseIdx === -1) break;
+      if (closeIdx !== -1 && (bangCloseIdx === -1 || closeIdx < bangCloseIdx)) {
+        open = false;
+        pos = closeIdx + 3;
+      } else {
+        open = false;
+        pos = bangCloseIdx + 4;
+      }
+    }
+  }
+  return open;
 }
 
 /**
