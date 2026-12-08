@@ -97,13 +97,17 @@ function naturalCompare(a: string, b: string): number {
     const cb = chunksB[i];
     if (ca === undefined) return -1;
     if (cb === undefined) return 1;
-    const na = /^\d+$/.test(ca) ? Number(ca) : null;
-    const nb = /^\d+$/.test(cb) ? Number(cb) : null;
-    if (na !== null && nb !== null) {
-      if (na !== nb) return na - nb;
+    const aIsNum = /^\d+$/.test(ca);
+    const bIsNum = /^\d+$/.test(cb);
+    if (aIsNum && bIsNum) {
+      const aBig = BigInt(ca);
+      const bBig = BigInt(cb);
+      if (aBig !== bBig) return aBig < bBig ? -1 : 1;
+      if (ca !== cb) return ca < cb ? -1 : 1;
     } else {
       const cmp = ca.toLowerCase().localeCompare(cb.toLowerCase());
       if (cmp !== 0) return cmp;
+      if (ca !== cb) return ca < cb ? -1 : 1;
     }
   }
   return 0;
@@ -115,7 +119,7 @@ function naturalCompare(a: string, b: string): number {
 // like "C:foo" as a slug), and left unvalidated it reaches an un-guarded
 // mkdirSync() and crashes with a raw ENOENT/opaque OS error (exit 3) instead
 // of a clean operator error (exit 2). See F-3aff2618.
-const INVALID_SEGMENT_CHARS = /[/\\:*?"<>|]/;
+const INVALID_SEGMENT_CHARS = /[/\\:*?"<>|\x00-\x1f]/;
 
 /** Validate a slug is a safe, single path segment. */
 export function validateSlug(slug: string): void {
@@ -124,7 +128,7 @@ export function validateSlug(slug: string): void {
   }
   if (INVALID_SEGMENT_CHARS.test(slug) || slug.includes('..') || slug === '.') {
     throw new OperatorError(
-      `slug "${slug}" is not a valid path segment (no /, \\, :, *, ?, ", <, >, |, or ..).`
+      `slug "${slug}" is not a valid path segment (no /, \\, :, *, ?, ", <, >, |, control chars, or ..).`
     );
   }
 }
@@ -136,7 +140,7 @@ function validateGalleryName(name: string): void {
   }
   if (INVALID_SEGMENT_CHARS.test(name) || name.includes('..') || name === '.') {
     throw new OperatorError(
-      `--gallery-name "${name}" is not a valid path segment (no /, \\, :, *, ?, ", <, >, |, or ..).`
+      `--gallery-name "${name}" is not a valid path segment (no /, \\, :, *, ?, ", <, >, |, control chars, or ..).`
     );
   }
 }

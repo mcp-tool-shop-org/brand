@@ -10,7 +10,7 @@ For **low-severity, non-sensitive bugs** (typos in docs, minor UX issues, etc.),
 
 ### Response SLA
 
-- **Acknowledgment:** within 72 hours of receipt
+- **Acknowledgment:** within 48 hours of receipt
 - **Initial assessment:** within 7 days (severity classification + scope confirmation)
 - **Fix or mitigation:** target within 30 days for confirmed vulnerabilities; longer windows communicated explicitly
 
@@ -63,7 +63,7 @@ This is a brand asset management tool. Its threat model covers:
 
 **A SHA-256 manifest cannot defend against an attacker who can also regenerate it.** Anyone with write access to this repo can swap a logo, run `brand manifest`, and commit both; `brand verify` will then pass, because the hash proves the tree is *internally consistent*, not that it is *authentic*. Integrity here means "these bytes are the bytes the manifest records", not "these bytes were approved by a maintainer".
 
-Closing that gap is a matter of repository controls, not hashing. `.github/SECURITY-CONTROLS.md` tracks which are enabled: required PR review with `CODEOWNERS`, `enforce_admins`, required signed commits, and the divergence tripwire above.
+Closing that gap is a matter of repository controls, not hashing. `.github/SECURITY-CONTROLS.md` tracks which are enabled: required PR review, `enforce_admins`, required signed commits, and the divergence tripwire above.
 
 Cryptographic signing (cosign/sigstore) was deliberately **not** adopted: consumers fetch logos from `raw.githubusercontent.com` at HEAD and verify nothing, so a signature no one checks adds no protection. It becomes worthwhile only alongside consumer-side verification, which this tool does not yet ship.
 

@@ -50,11 +50,11 @@ These are the controls that genuinely close it, and none of them are cryptograph
 
 | Control | What it buys |
 |---|---|
-| `CODEOWNERS` + required review | A second human must approve any change to `logos/`, `manifest.json`, the workflows, or the scripts |
+| Required PR review | A second human must approve any change to `logos/`, `manifest.json`, the workflows, or the scripts |
 | `enforce_admins` | Nobody, including an administrator, pushes to `main` alone |
 | Required signed commits | A commit is bound to a key rather than a self-reported name |
 
-`.github/CODEOWNERS` exists in this repo. It is **advisory** until branch protection is configured to require code-owner review, and the file says so rather than implying protection it does not have. `.github/SECURITY-CONTROLS.md` tracks which of these are enabled, measured rather than assumed.
+`.github/SECURITY-CONTROLS.md` tracks which of these are enabled, measured rather than assumed.
 
 ## Why there is no signature
 
