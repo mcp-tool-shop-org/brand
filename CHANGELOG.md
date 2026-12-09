@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## [1.1.2] - 2026-12-08
+
+### Security & Supply-Chain Hardening
+
+- **OpenSSF Scorecard & Best Practices hardening:** Added weekly/dispatch `.github/workflows/scorecard.yml` (SARIF + Scorecard publishing), restricted top-level workflow `permissions: {}` with minimal per-job permissions and `persist-credentials: false`, SHA-pinned GitHub Actions, and added the OpenSSF Best Practices Passing badge (`#17816`).
+- **Release workflow hardening:** Reworked `.github/workflows/release.yml` for draft-first immutable releases with SLSA build provenance attestation (`actions/attest-build-provenance`), keyless Cosign artifact signing (`.sigstore.json`), SHA-256 checksums, and OIDC npm Trusted Publishing.
+- **Parser & validation hardening:** Added `BigInt`-safe natural comparison and control-character segment rejection in `add-gallery` / `marker-parser`, null-prototype attribute map in `parseAttrs`, regex-free HTML comment carry scan and code-block-aware anchor/comment carry in `readme-parser`, and strict validation for `model-view` fields (`palette`, `legend`, `caption`, `subject`, `provenance`, `cameras`, `budget`).
+- **Property-based fuzzing:** Added `tests/fuzz.test.ts` powered by `fast-check` covering parsers and validators.
+- **Dependency & CI fixes:** Consolidated Dependabot npm/CI updates (`chalk`, `glob`, `site/` deps, `actions/*`), cleared HIGH npm advisories in `site/`, pinned `@dogfood-lab/atlas@1.28.0`, and throttled `sync.yml` to weekly.
 
 ### Added — logos
 
