@@ -297,6 +297,12 @@
       "format": "png",
       "role": "primary"
     },
+    "logos/charter-worlds/readme.png": {
+      "hash": "sha256:5fd87f548cfe23f14968c27bf4002ac7040baa644c837811d968f6022c3e69c2",
+      "size": 1073801,
+      "format": "png",
+      "role": "primary"
+    },
     "logos/civility-kernel/readme.png": {
       "hash": "sha256:e8431620154faa947b4209ca792843196aefa982032d3083755738d8e0b49b40",
       "size": 24698,
