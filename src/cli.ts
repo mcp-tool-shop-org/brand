@@ -146,6 +146,7 @@ program
   .option('--order <files>', 'Comma-separated original filenames in desired display order (must cover every image in source-dir)')
   .option('--dry-run', 'Preview added/updated/removed files without modifying anything', false)
   .option('--logos <path>', 'Path to logos directory', 'logos')
+  .option('--manifest <path>', 'Path to manifest.json (defaults to <logos>/../manifest.json)')
   .option('--json', 'Emit a single JSON object describing the result')
   .action(async (slug, sourceDir, opts) => {
     const { runAddGallery } = await import('./commands/add-gallery.js');
@@ -182,6 +183,7 @@ program
   .option('--dry-run', 'Preview what would be deleted without modifying anything', false)
   .option('--yes', 'Confirm a real (non-dry-run) removal — required for any destructive run', false)
   .option('--logos <path>', 'Path to logos directory', 'logos')
+  .option('--manifest <path>', 'Path to manifest.json (defaults to <logos>/../manifest.json)')
   .option('--json', 'Emit a single JSON object describing the result')
   .action(async (slug, opts) => {
     const { runRemove } = await import('./commands/remove.js');

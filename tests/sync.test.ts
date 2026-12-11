@@ -29,6 +29,7 @@ let errorSpy: ReturnType<typeof vi.spyOn>;
 let exitSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  process.exitCode = undefined;
   tempDir = mkdtempSync(join(tmpdir(), 'brand-sync-test-'));
   logosDir = join(tempDir, 'logos');
   reposDir = join(tempDir, 'repos');
@@ -46,6 +47,7 @@ afterEach(() => {
   logSpy.mockRestore();
   errorSpy.mockRestore();
   exitSpy.mockRestore();
+  process.exitCode = undefined;
   rmSync(tempDir, { recursive: true, force: true });
 });
 
@@ -58,13 +60,12 @@ class ProcessExitError extends Error {
 }
 
 async function runAndCaptureExit(opts: SyncOptions): Promise<number> {
-  try {
-    await runSync(opts);
-    return 0;
-  } catch (err) {
-    if (err instanceof ProcessExitError) return err.code;
-    throw err;
-  }
+  process.exitCode = undefined;
+  await runSync(opts);
+  expect(exitSpy).not.toHaveBeenCalled();
+  const code = typeof process.exitCode === 'number' ? process.exitCode : 0;
+  process.exitCode = undefined;
+  return code;
 }
 
 /** Build a manifest with gallery entries for slug/gallery from a list of filenames. */

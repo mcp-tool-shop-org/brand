@@ -305,3 +305,14 @@ describe('manifest (generate mode) exit codes', () => {
     expect(r.status).toBe(0);
   });
 });
+
+describe('stats exit codes', () => {
+  it('exits 2 (matching verify and manifest --check) when manifest is malformed JSON or null (AUD-05)', () => {
+    seedLogo('alpha', 'png');
+    writeFileSync(manifestPath, '{ broken json', 'utf-8');
+    expect(runCli('stats', '--logos', logosDir, '--manifest', manifestPath).status).toBe(2);
+
+    writeFileSync(manifestPath, 'null', 'utf-8');
+    expect(runCli('stats', '--logos', logosDir, '--manifest', manifestPath).status).toBe(2);
+  });
+});

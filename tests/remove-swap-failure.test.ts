@@ -54,6 +54,7 @@ let logSpy: ReturnType<typeof vi.spyOn>;
 let exitSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  process.exitCode = undefined;
   tempDir = mkdtempSync(join(tmpdir(), 'brand-swapfail-'));
   logosDir = join(tempDir, 'logos');
   manifestPath = join(tempDir, 'manifest.json');
@@ -69,6 +70,7 @@ afterEach(() => {
   logSpy.mockRestore();
   errorSpy.mockRestore();
   exitSpy.mockRestore();
+  process.exitCode = undefined;
   rmSync(tempDir, { recursive: true, force: true });
 });
 
@@ -85,14 +87,9 @@ describe('runRemove — restore also fails', () => {
     rmSync(manifestPath, { force: true });
     mkdirSync(manifestPath, { recursive: true });
 
-    let exitCode = -1;
-    try {
-      await runRemove({ slug: 'widget', logos: logosDir, yes: true });
-    } catch (err) {
-      if (err instanceof ProcessExitError) exitCode = err.code;
-      else throw err;
-    }
-    expect(exitCode).toBe(3);
+    await runRemove({ slug: 'widget', logos: logosDir, yes: true });
+    expect(exitSpy).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(3);
 
     const said = errorSpy.mock.calls.map((c: unknown[]) => String(c[0])).join('\n');
     // The claim it must NOT make.

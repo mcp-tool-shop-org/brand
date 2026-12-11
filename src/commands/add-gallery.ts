@@ -48,6 +48,7 @@ import {
 import { createHash } from 'node:crypto';
 import { join, extname, basename, dirname } from 'node:path';
 import { generateManifest, writeManifest, IMAGE_EXTENSIONS } from '../manifest.js';
+import { isUnsafePathSegment, SEGMENT_CHAR_HINT } from '../utils/path-safety.js';
 
 export interface AddGalleryOptions {
   slug: string;
@@ -57,6 +58,7 @@ export interface AddGalleryOptions {
   dryRun?: boolean;
   json?: boolean;
   logos?: string;
+  manifest?: string;
   quiet?: boolean;
   verbose?: boolean;
 }
@@ -113,23 +115,13 @@ function naturalCompare(a: string, b: string): number {
   return 0;
 }
 
-// Characters that are unsafe in a single path segment. Beyond the separators
-// and "..", Windows also reserves : * ? " < > | in filenames — a colon in
-// particular is a plausible fat-finger (e.g. pasting a Windows path fragment
-// like "C:foo" as a slug), and left unvalidated it reaches an un-guarded
-// mkdirSync() and crashes with a raw ENOENT/opaque OS error (exit 3) instead
-// of a clean operator error (exit 2). See F-3aff2618.
-const INVALID_SEGMENT_CHARS = /[/\\:*?"<>|\x00-\x1f]/;
-
 /** Validate a slug is a safe, single path segment. */
 export function validateSlug(slug: string): void {
   if (!slug || slug.trim().length === 0) {
     throw new OperatorError('slug must be a non-empty string.');
   }
-  if (INVALID_SEGMENT_CHARS.test(slug) || slug.includes('..') || slug === '.') {
-    throw new OperatorError(
-      `slug "${slug}" is not a valid path segment (no /, \\, :, *, ?, ", <, >, |, control chars, or ..).`
-    );
+  if (isUnsafePathSegment(slug)) {
+    throw new OperatorError(`slug "${slug}" is not a valid path segment (${SEGMENT_CHAR_HINT}).`);
   }
 }
 
@@ -138,10 +130,8 @@ function validateGalleryName(name: string): void {
   if (!name || name.trim().length === 0) {
     throw new OperatorError('--gallery-name must be a non-empty string.');
   }
-  if (INVALID_SEGMENT_CHARS.test(name) || name.includes('..') || name === '.') {
-    throw new OperatorError(
-      `--gallery-name "${name}" is not a valid path segment (no /, \\, :, *, ?, ", <, >, |, control chars, or ..).`
-    );
+  if (isUnsafePathSegment(name)) {
+    throw new OperatorError(`--gallery-name "${name}" is not a valid path segment (${SEGMENT_CHAR_HINT}).`);
   }
 }
 
@@ -652,7 +642,7 @@ export async function runAddGallery(opts: AddGalleryOptions): Promise<void> {
     // of the logos dir (matching every other command's default), NOT inside
     // it — generateManifest's own scan would otherwise have to special-case
     // ignoring its own output file.
-    const manifestPath = join(logosDir, '..', 'manifest.json');
+    const manifestPath = opts.manifest ?? join(logosDir, '..', 'manifest.json');
     const manifest = generateManifest(logosDir);
     writeManifest(manifest, manifestPath);
 
@@ -694,7 +684,8 @@ export async function runAddGallery(opts: AddGalleryOptions): Promise<void> {
       } else {
         console.error(chalk.red(`\n  ✗ ${err.message}\n`));
       }
-      process.exit(2);
+      process.exitCode = 2;
+      return;
     }
 
     const e = err as NodeJS.ErrnoException;
@@ -715,6 +706,7 @@ export async function runAddGallery(opts: AddGalleryOptions): Promise<void> {
     } else {
       console.error(chalk.red(`\n  ✗ Unexpected error: ${message}\n`));
     }
-    process.exit(3);
+    process.exitCode = 3;
+    return;
   }
 }

@@ -57,7 +57,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import chalk from 'chalk';
-import { validateSlug } from './add-gallery.js';
+import { isUnsafePathSegment, SEGMENT_CHAR_HINT } from '../utils/path-safety.js';
 
 export interface HistoryOptions {
   slug: string;
@@ -108,23 +108,14 @@ class HistoryOperatorError extends Error {
   }
 }
 
-// Same character class as add-gallery.ts's INVALID_SEGMENT_CHARS. Not
-// imported (that module only exports validateSlug, not the gallery-name
-// variant) — duplicated here as a small, self-contained, single-purpose
-// check rather than reaching into a sibling command file that owns its own
-// private helpers. See validateSlug's own doc for the exact rationale
-// (an unvalidated ../ segment can escape --logos both on disk AND as a git
-// pathspec, since a pathspec beginning with ../ is resolved by git too).
-const INVALID_SEGMENT_CHARS = /[/\\:*?"<>|]/;
-
 /** Validate a value (slug or --gallery) is a safe, single path segment. */
 function assertSafeSegment(value: string, label: string): void {
   if (!value || value.trim().length === 0) {
     throw new HistoryOperatorError(`${label} must be a non-empty string.`, `invalid-${label}`);
   }
-  if (INVALID_SEGMENT_CHARS.test(value) || value.includes('..') || value === '.') {
+  if (isUnsafePathSegment(value)) {
     throw new HistoryOperatorError(
-      `${label} "${value}" is not a valid path segment (no /, \\, :, *, ?, ", <, >, |, or ..).`,
+      `${label} "${value}" is not a valid path segment (${SEGMENT_CHAR_HINT}).`,
       `invalid-${label}`
     );
   }

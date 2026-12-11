@@ -327,4 +327,17 @@ describe('runHistory', () => {
     expect(out.ok).toBe(false);
     expect(out.error).toMatch(/invalid-slug/);
   });
+
+  it('rejects ASCII control characters (e.g. NUL) in slug or --gallery as exit 2 instead of crashing execFileSync with exit 3 (AUD-05)', async () => {
+    initGitRepo(tempDir);
+
+    await runHistory({ slug: 'bad\x00slug', logos: logosDir, json: true });
+    expect(process.exitCode).toBe(2);
+    expect(parseJsonOutput().error).toBe('invalid-slug');
+
+    process.exitCode = undefined;
+    await runHistory({ slug: 'valid', gallery: 'bad\x00gallery', logos: logosDir, json: true });
+    expect(process.exitCode).toBe(2);
+    expect(parseJsonOutput().error).toBe('invalid-gallery');
+  });
 });

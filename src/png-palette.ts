@@ -46,6 +46,8 @@ export interface PngInfo {
   colourType: number;
   /** Lower-case "#rrggbb" strings from PLTE, in index order. null when the file has no PLTE. */
   palette: string[] | null;
+  /** True when a tRNS transparency chunk precedes IDAT. */
+  hasTransparency?: boolean;
 }
 
 export class PngParseError extends Error {
@@ -75,6 +77,7 @@ export function readPngInfo(buf: Buffer, path: string): PngInfo {
   let offset = 8;
   let ihdr: { width: number; height: number; bitDepth: number; colourType: number } | null = null;
   let palette: string[] | null = null;
+  let hasTransparency = false;
 
   while (offset + 8 <= buf.length) {
     const length = buf.readUInt32BE(offset);
@@ -103,8 +106,11 @@ export function readPngInfo(buf: Buffer, path: string): PngInfo {
       for (let i = dataStart; i < dataStart + length; i += 3) {
         palette.push(hex(buf[i]!, buf[i + 1]!, buf[i + 2]!));
       }
+    } else if (type === 'tRNS') {
+      // Per the PNG spec, tRNS (palette/simple transparency) precedes IDAT.
+      hasTransparency = true;
     } else if (type === 'IDAT' || type === 'IEND') {
-      // PLTE must precede IDAT, so nothing more of interest follows.
+      // PLTE and tRNS must precede IDAT, so nothing more of interest follows.
       break;
     }
 
@@ -112,7 +118,7 @@ export function readPngInfo(buf: Buffer, path: string): PngInfo {
   }
 
   if (!ihdr) throw new PngParseError('Malformed PNG: no IHDR chunk.', path);
-  return { ...ihdr, palette };
+  return { ...ihdr, palette, hasTransparency };
 }
 
 export interface PaletteCheckResult {
@@ -151,6 +157,13 @@ export function checkCategoricalPalette(
   }
   if (!info.palette) {
     throw new PngParseError('Categorical channel is indexed but has no PLTE chunk.', path);
+  }
+  if (info.hasTransparency) {
+    throw new PngParseError(
+      'Categorical channel must be opaque (found a tRNS transparency chunk). Semi-transparent ' +
+        'palette entries alpha-blend into unmeasured colours at render time.',
+      path
+    );
   }
 
   const declaredSet = new Set(declared.map(c => c.toLowerCase()));
