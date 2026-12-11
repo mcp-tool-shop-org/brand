@@ -34,6 +34,7 @@ import { join } from 'node:path';
 import { globSync } from 'glob';
 import { findLogoImgTags, rewriteLogoSrc } from '../utils/readme-parser.js';
 import { findLogoFile } from '../manifest.js';
+import { atomicWriteFile } from '../utils/path-safety.js';
 
 interface MigrateOptions {
   repos: string;
@@ -131,16 +132,7 @@ function writeJournal(reposDir: string, entries: JournalEntry[]): void {
   renameSync(tmp, path);
 }
 
-/**
- * Atomic write: stage the new content at <path>.brand-tmp then rename onto
- * the target. On the same volume this is atomic — there is no observable
- * half-written state. Caller is responsible for the journal entry.
- */
-function atomicWrite(targetPath: string, content: string): void {
-  const tmp = `${targetPath}.brand-tmp`;
-  writeFileSync(tmp, content, 'utf-8');
-  renameSync(tmp, targetPath);
-}
+const atomicWrite = atomicWriteFile;
 
 function isTTY(): boolean {
   return Boolean(process.stdout.isTTY);
@@ -238,17 +230,16 @@ function isMigrateLockHolderAlive(pid: number): boolean {
  * keeping this local avoids inventing a second error-reporting convention
  * for one call site).
  */
+class MigrateLockedSignal extends Error {}
+
 function failMigrateLocked(opts: MigrateOptions, message: string): never {
   if (opts.json) {
     process.stdout.write(JSON.stringify({ ok: false, error: 'migrate-locked', message }, null, 2) + '\n');
   } else {
     console.error(chalk.red(`\n  ✗ ${message}\n`));
   }
-  process.exit(2);
-  // Unreachable in real Node (process.exit terminates); kept so this
-  // function's return type can be `never` without relying on @types/node
-  // modeling process.exit as `never` at every call site.
-  throw new Error('unreachable');
+  process.exitCode = 2;
+  throw new MigrateLockedSignal();
 }
 
 /**
@@ -320,17 +311,18 @@ export async function runMigrate(opts: MigrateOptions): Promise<void> {
       } else {
         console.error(chalk.red(`\n  ✗ ${message}\n`));
       }
-      process.exit(2);
+      process.exitCode = 2;
+      return;
     }
   }
 
-  // --- Lock acquisition (F-4141e3e3) — see acquireMigrateLock's doc
-  // comment above for the race this closes. Held for the ENTIRE remainder
-  // of this function, since the journal read-modify-write bookkeeping
-  // (push an entry now, drop it later) must stay internally consistent
-  // across this run's whole lifetime, not just around each individual
-  // journal file operation.
-  const migrateLock = acquireMigrateLock(opts);
+  let migrateLock: string;
+  try {
+    migrateLock = acquireMigrateLock(opts);
+  } catch (err) {
+    if (err instanceof MigrateLockedSignal) return;
+    throw err;
+  }
   const releaseMigrateLockOnProcessExit = () => releaseMigrateLock(migrateLock);
   // Backstop for the process.exit(3) calls below: unlike a thrown error,
   // process.exit() does not run pending `finally` blocks on its way out,
@@ -618,7 +610,7 @@ export async function runMigrate(opts: MigrateOptions): Promise<void> {
     if (opts.json) {
       process.stdout.write(JSON.stringify(result, null, 2) + '\n');
       // Non-zero exit only on hard failures; collisions surfaced in JSON but exit 0
-      if (failures.length > 0) process.exit(3);
+      if (failures.length > 0) process.exitCode = 3;
       return;
     }
 
@@ -640,7 +632,8 @@ export async function runMigrate(opts: MigrateOptions): Promise<void> {
         console.log(chalk.red(`    ${f.slug}${fileRef}${codeRef}: ${f.message}`));
       }
       console.log('');
-      process.exit(3);
+      process.exitCode = 3;
+      return;
     }
     console.log('');
   } finally {

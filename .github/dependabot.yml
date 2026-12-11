@@ -1,4 +1,13 @@
 version: 2
+# Intentional posture (ratified in PR #135 alongside Wave C5 consolidation):
+# `open-pull-requests-limit: 0` is deliberate across all three ecosystems.
+# Keeping a valid `.github/dependabot.yml` satisfies OpenSSF Scorecard's
+# Dependency-Update-Tool verification while freezing routine monthly minor/patch
+# PR churn across the studio fleet. High/critical security advisories remain
+# enforced fail-closed on every PR, push, and release via `npm audit` +
+# `scripts/check-audit-allowlist.mjs` across both `/` and `/site`, alongside
+# GitHub Dependabot security alerts. Raise `open-pull-requests-limit` (e.g. to 3)
+# whenever automated grouped version-bump PRs are desired again.
 updates:
   # npm dependencies (root)
   - package-ecosystem: npm

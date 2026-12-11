@@ -417,6 +417,13 @@ describe('HTML-comment awareness (F-22a69b96)', () => {
     expect(result).toContain('<img src="assets/old-logo.png" alt="Old logo">');
     expect(result).toContain('<!-- Old branding, kept for reference:');
   });
+
+  it('recognizes --!> as closing an HTML comment on the same line before a live <img> (AUD-06)', () => {
+    const line = '<!-- disabled --!><img src="assets/logo.png" alt="Live">';
+    const matches = findLogoImgTags(line);
+    expect(matches).toHaveLength(1);
+    expect(matches[0]?.src).toBe('assets/logo.png');
+  });
 });
 
 describe('rewriteLogoSrc', () => {

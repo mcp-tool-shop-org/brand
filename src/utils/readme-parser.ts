@@ -397,7 +397,7 @@ function isImgInsideComment(
   commentOpenFromPriorLine: boolean,
 ): boolean {
   const openRe = /<!--/g;
-  const closeRe = /-->/g;
+  const closeRe = /--!?>/g;
   const opens: Array<{ start: number; end: number }> = [];
   const closes: Array<{ start: number; end: number }> = [];
   let m: RegExpExecArray | null;

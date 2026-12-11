@@ -85,6 +85,30 @@ export function indexedPng(palette, rows) {
   ]);
 }
 
+/**
+ * An INDEXED PNG carrying an explicit `tRNS` palette-alpha chunk before IDAT.
+ */
+/** @param {string[]} palette @param {number[]} alphas @param {number[][]} [rows] @returns {Buffer} */
+export function indexedPngWithTrns(palette, alphas, rows) {
+  const pixels = rows ?? [
+    [0, palette.length > 1 ? 1 : 0],
+    [palette.length > 1 ? 1 : 0, 0],
+  ];
+  const height = pixels.length;
+  const width = pixels[0].length;
+  const plteData = Buffer.concat(palette.map(c => Buffer.from(hexToRgb(c))));
+  const raw = Buffer.concat(pixels.map(row => Buffer.concat([Buffer.from([0]), Buffer.from(row)])));
+
+  return Buffer.concat([
+    PNG_SIGNATURE,
+    ihdr(width, height, 3),
+    chunk('PLTE', plteData),
+    chunk('tRNS', Buffer.from(alphas)),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 /** A TRUECOLOUR PNG (colour type 2) — has no PLTE, so no palette bound exists. */
 /** @param {string[]} colours @returns {Buffer} */
 export function truecolourPng(colours) {

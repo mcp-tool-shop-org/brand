@@ -20,9 +20,7 @@
 import chalk from 'chalk';
 import {
   readFileSync,
-  writeFileSync,
   existsSync,
-  renameSync,
   openSync,
   writeSync,
   closeSync,
@@ -42,10 +40,8 @@ import {
   MarkerParseError,
   type GalleryImageRef,
 } from '../utils/marker-parser.js';
-// Shared with add-gallery.ts rather than re-implemented here so the two
-// commands' path-safety rules cannot drift apart again (F-5cbd78ab): sync.ts
-// previously had NO slug validation at all, unlike add-gallery.ts.
 import { validateSlug } from './add-gallery.js';
+import { atomicWriteFile } from '../utils/path-safety.js';
 
 export interface SyncOptions {
   repos: string;
@@ -73,17 +69,7 @@ interface SyncJsonResult {
   removed?: string[];
 }
 
-/**
- * Atomic write: stage the new content at <path>.brand-tmp then rename onto
- * the target. On the same volume this is atomic. Mirrors the technique in
- * src/commands/migrate.ts (not imported — kept independent per file-
- * ownership boundaries).
- */
-function atomicWrite(targetPath: string, content: string): void {
-  const tmp = `${targetPath}.brand-tmp`;
-  writeFileSync(tmp, content, 'utf-8');
-  renameSync(tmp, targetPath);
-}
+const atomicWrite = atomicWriteFile;
 
 /**
  * Per-README advisory lock closing the lost-update race where two
@@ -226,23 +212,39 @@ function extractFilenames(inner: string): Set<string> {
   return names;
 }
 
-function emitJson(opts: SyncOptions, result: SyncJsonResult, exitCode: number): void {
+/**
+ * Internal unwind signal thrown by `fail()` after setting `process.exitCode`
+ * so `runSync` unwinds cleanly through `try / finally` (releasing any held
+ * sync lock) and lets Node flush piped `--json` stdout naturally rather than
+ * calling `process.exit()` immediately after `process.stdout.write()`.
+ */
+class SyncExitSignal extends Error {}
+
+function emitJson(_opts: SyncOptions, result: SyncJsonResult, exitCode: number): void {
   process.stdout.write(JSON.stringify(result, null, 2) + '\n');
-  if (exitCode !== 0) process.exit(exitCode);
+  if (exitCode !== 0) process.exitCode = exitCode;
 }
 
 function fail(opts: SyncOptions, message: string, exitCode: number, error: string): never {
   if (opts.json) {
     emitJson(opts, { ok: false, slug: opts.slug, gallery: opts.gallery ?? null, error, message }, exitCode);
-    // emitJson calls process.exit for non-zero codes, but TS doesn't know
-    // that's unconditional here — throw is unreachable but keeps types happy.
-    throw new Error('unreachable');
+  } else {
+    console.error(chalk.red(`  ✗ ${message}`));
+    process.exitCode = exitCode;
   }
-  console.error(chalk.red(`  ✗ ${message}`));
-  process.exit(exitCode);
+  throw new SyncExitSignal();
 }
 
 export async function runSync(opts: SyncOptions): Promise<void> {
+  try {
+    await runSyncInner(opts);
+  } catch (err) {
+    if (err instanceof SyncExitSignal) return;
+    throw err;
+  }
+}
+
+async function runSyncInner(opts: SyncOptions): Promise<void> {
   const { slug } = opts;
 
   // --- Step 0: validate the slug BEFORE it is ever joined into a path. ---
@@ -429,7 +431,7 @@ export async function runSync(opts: SyncOptions): Promise<void> {
         console.log(chalk.dim('    (same filenames, but rendered markup differs — run without --check to resync)'));
       }
       console.log('');
-      process.exit(1);
+      process.exitCode = 1;
       return;
     }
 

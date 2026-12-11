@@ -18,6 +18,8 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.json'
+      - 'scripts/check-audit-allowlist.mjs'
+      - '.github/audit-allowlist.json'
       - '.github/workflows/pages.yml'
   # PR-gated build (no deploy) so a build-breaking site edit or a /site
   # Dependabot bump fails CI on the PR instead of only surfacing post-merge
@@ -34,6 +36,8 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.json'
+      - 'scripts/check-audit-allowlist.mjs'
+      - '.github/audit-allowlist.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -50,9 +54,12 @@ jobs:
     permissions:
       contents: read
     steps:
+      # lfs: true so site/integrations/model-passthrough.mjs stages real
+      # `logos/*/model/*` binaries rather than ~130-byte LFS pointer files.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          lfs: true
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -83,6 +90,15 @@ jobs:
       - name: Install site dependencies
         working-directory: site
         run: npm ci
+
+      - name: npm audit (site, high)
+        working-directory: site
+        run: |
+          set +e
+          npm audit --audit-level=high --json > audit-report.json
+          AUDIT_EXIT=$?
+          set -e
+          node ../scripts/check-audit-allowlist.mjs audit-report.json ../.github/audit-allowlist.json "$AUDIT_EXIT"
 
       - name: Build site
         working-directory: site

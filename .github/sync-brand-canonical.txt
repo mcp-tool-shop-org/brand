@@ -1,0 +1,21 @@
+# Slugs whose primary logo (logos/<slug>/readme.<ext>) is authored and
+# maintained directly in this repository, superseding any legacy root
+# logo.png / readme.png still present in the upstream repository.
+#
+# Read by scripts/sync-org-logos.sh during the weekly org sync:
+#   - Listed slugs (matched case-insensitively) are preserved as-is and
+#     counted as "Brand-canonical preserved" rather than overwritten or
+#     flagged as [SUSPICIOUS] every Monday.
+#   - Unlisted slugs whose registry copy was modified outside the sync bot
+#     are ALSO preserved (never auto-clobbered by a stale upstream root
+#     file), and trigger/update a `logo-divergence-suspicious` issue until a
+#     human either confirms and adds the slug here, deletes the stale
+#     upstream root file, or reverts an unauthorized change.
+#
+# One slug per line. Blank lines and `#` comments are ignored.
+
+ScalarScope
+aspire-si
+comfy-headless
+mcp-tool-registry
+motif

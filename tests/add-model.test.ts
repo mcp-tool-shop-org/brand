@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { runAddModel } from '../src/commands/add-model.js';
 import { generateManifest, writeManifest, readManifest, MODEL_DIR } from '../src/manifest.js';
 import { readPngInfo, checkCategoricalPalette, PngParseError } from '../src/png-palette.js';
-import { indexedPng, truecolourPng } from './_helpers/png-builder.mjs';
+import { indexedPng, indexedPngWithTrns, truecolourPng } from './_helpers/png-builder.mjs';
 
 const PALETTE = ['#000000', '#3b7dd8', '#d8a13b'];
 
@@ -292,6 +292,25 @@ describe('add-model — refusals', () => {
 
     expect(r.error).toBe('check-cat');
     expect(r.message).toMatch(/INDEXED PNG/);
+  });
+
+  it('CHECK-CAT: refuses an indexed PNG carrying a tRNS transparency chunk (AUD-06)', async () => {
+    const translucent = indexedPngWithTrns(PALETTE, [255, 128, 255]);
+    expect(readPngInfo(translucent, 'ch_layer_a.png').hasTransparency).toBe(true);
+    expect(() => checkCategoricalPalette(translucent, PALETTE, 'ch_layer_a.png')).toThrow(PngParseError);
+
+    seedSource({
+      'asset.glb': Buffer.from('x'),
+      'ch_flat.webp': Buffer.from('y'),
+      'ch_layer_a.png': translucent,
+      'view.json': view(),
+    });
+    const r = await run({ yes: true });
+
+    expect(r.error).toBe('check-cat');
+    expect(process.exitCode).toBe(2);
+    expect(r.message).toMatch(/tRNS/);
+    expect(existsSync(join(logosDir, 'subject-a', MODEL_DIR))).toBe(false);
   });
 
   it('refuses an invalid view.json before touching anything', async () => {

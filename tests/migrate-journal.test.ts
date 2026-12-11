@@ -42,6 +42,7 @@ let logosDir: string;
 let reposDir: string;
 
 beforeEach(() => {
+  process.exitCode = undefined;
   tempDir = mkdtempSync(join(tmpdir(), 'brand-journal-test-'));
   logosDir = join(tempDir, 'logos');
   reposDir = join(tempDir, 'repos');
@@ -50,6 +51,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  process.exitCode = undefined;
   rmSync(tempDir, { recursive: true, force: true });
 });
 
@@ -269,12 +271,13 @@ describe('migrate journal persists on write failure (TEST-002)', () => {
     }) as never);
     try {
       await runMigrate({ repos: reposDir, logos: logosDir, brandBase: BRAND_BASE, dryRun: false });
-    } catch {
-      // migrate exits 3 on failures; the mocked exit throws — expected.
+      expect(exitSpy).not.toHaveBeenCalled();
+      expect(process.exitCode).toBe(3);
     } finally {
       logSpy.mockRestore();
       errSpy.mockRestore();
       exitSpy.mockRestore();
+      process.exitCode = undefined;
     }
 
     const journalPath = join(reposDir, JOURNAL_NAME);
@@ -319,9 +322,8 @@ describe('migrate --resume when a restore write fails (F-ff1c46f0)', () => {
     let errCalls: unknown[][] = [];
     try {
       await runMigrate({ repos: reposDir, logos: logosDir, brandBase: BRAND_BASE, dryRun: false, resume: true });
-    } catch {
-      // Expected: a failed resume now surfaces as a non-zero exit instead
-      // of silently succeeding.
+      expect(exitSpy).not.toHaveBeenCalled();
+      expect(process.exitCode).toBe(3);
     } finally {
       // Capture call history BEFORE mockRestore() — restoring clears it.
       logCalls = logSpy.mock.calls;
@@ -329,6 +331,7 @@ describe('migrate --resume when a restore write fails (F-ff1c46f0)', () => {
       logSpy.mockRestore();
       errSpy.mockRestore();
       exitSpy.mockRestore();
+      process.exitCode = undefined;
     }
 
     // The restore failed, so the journal entry for readmePath must survive
@@ -427,20 +430,17 @@ describe('migrate concurrent-run journal lock (F-4141e3e3)', () => {
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
       throw new Error(`__EXIT__:${code}`);
     }) as never);
-    let thrown: unknown;
     try {
       await runMigrate({ repos: reposDir, logos: logosDir, brandBase: BRAND_BASE, dryRun: false });
-    } catch (err) {
-      thrown = err;
+      expect(exitSpy).not.toHaveBeenCalled();
+      expect(process.exitCode).toBe(2);
     } finally {
       logSpy.mockRestore();
       errSpy.mockRestore();
       exitSpy.mockRestore();
+      process.exitCode = undefined;
     }
 
-    // Before this fix, a pre-existing lock file was never even looked at —
-    // migrate would proceed normally and race the journal for real.
-    expect(String(thrown)).toContain('__EXIT__:2');
     // Refused before doing any real work — the README must be untouched,
     // and the OTHER process's still-live lock must be left exactly as-is
     // (never seized out from under a genuinely running process).
@@ -499,12 +499,13 @@ describe('migrate concurrent-run journal lock (F-4141e3e3)', () => {
     }) as never);
     try {
       await runMigrate({ repos: reposDir, logos: logosDir, brandBase: BRAND_BASE, dryRun: false });
-    } catch {
-      // Expected — process.exit(3) is mocked to throw.
+      expect(exitSpy).not.toHaveBeenCalled();
+      expect(process.exitCode).toBe(3);
     } finally {
       logSpy.mockRestore();
       errSpy.mockRestore();
       exitSpy.mockRestore();
+      process.exitCode = undefined;
     }
 
     expect(existsSync(join(reposDir, MIGRATE_LOCK_NAME))).toBe(false);

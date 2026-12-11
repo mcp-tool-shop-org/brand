@@ -56,10 +56,14 @@ jobs:
       tag: ${{ steps.tag.outputs.tag }}
       version: ${{ steps.tag.outputs.version }}
     steps:
+      # lfs: true on verify only (checks manifest against logos/, incl. LFS
+      # model assets). Downstream stage-draft / publish-npm jobs omit lfs: true
+      # because npm tarballs exclude logos/ (conserves the 10 GiB/mo LFS cap).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+          lfs: true
           ref: ${{ inputs.tag || github.ref }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -112,7 +116,12 @@ jobs:
           node scripts/check-audit-allowlist.mjs audit-report.json .github/audit-allowlist.json "$AUDIT_EXIT"
 
       - name: Dependency audit (site)
-        run: npm audit --prefix site --audit-level=high
+        run: |
+          set +e
+          npm audit --prefix site --audit-level=high --json > site-audit-report.json
+          SITE_AUDIT_EXIT=$?
+          set -e
+          node scripts/check-audit-allowlist.mjs site-audit-report.json .github/audit-allowlist.json "$SITE_AUDIT_EXIT"
 
       - name: npm pack dry-run (verify tarball shape)
         run: npm pack --dry-run

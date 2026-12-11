@@ -10,8 +10,8 @@
   ],
   "authoredWritten": [
     {
-      "byPeople": 62,
-      "commits": 63,
+      "byPeople": 64,
+      "commits": 65,
       "place": "manifest.json",
       "writers": [
         ".github/workflows/sync.yml"
@@ -32,6 +32,14 @@
       "partLabel": "src"
     },
     {
+      "doors": 4,
+      "importedBy": [],
+      "importedByTests": [],
+      "kind": "part",
+      "name": "scripts",
+      "partLabel": "scripts"
+    },
+    {
       "doors": 3,
       "importedBy": [],
       "importedByTests": [
@@ -40,14 +48,6 @@
       "kind": "part",
       "name": "site",
       "partLabel": "the site"
-    },
-    {
-      "doors": 3,
-      "importedBy": [],
-      "importedByTests": [],
-      "kind": "part",
-      "name": "scripts",
-      "partLabel": "scripts"
     },
     {
       "doors": 2,
@@ -74,93 +74,137 @@
     "fileCounts": {
       "added": 4,
       "assigned": 0,
-      "changed": 23,
+      "changed": 52,
       "moved": 0,
-      "parts": 6,
+      "parts": 8,
       "removed": 1,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "CI now also runs tests/fuzz.test.ts.",
+        "sentence": "CI's push trigger now also names `.github/sync-brand-canonical.txt`.",
+        "subjects": [
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "CI now also runs tests/scripts.test.ts.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "tests/fuzz.test.ts"
+          "tests/scripts.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "Release now also runs scripts/check-audit-allowlist.mjs, src/cli.ts and tests/fuzz.test.ts.",
+        "sentence": "Deploy site to GitHub Pages's pull request trigger now also names `.github/audit-allowlist.json` and `scripts/check-audit-allowlist.mjs`.",
         "subjects": [
-          ".github/workflows/release.yml",
-          "scripts/check-audit-allowlist.mjs",
-          "src/cli.ts",
-          "tests/fuzz.test.ts"
+          ".github/workflows/pages.yml"
         ]
       },
       {
         "kind": "door",
-        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`47 18 * * 5`), Friday at 18:47 UTC; or by hand. It runs no file this map can see.",
-        "subjects": [
-          ".github/workflows/scorecard.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "And 1 more change to a door.",
+        "sentence": "And 3 more changes to doors.",
         "subjects": []
       },
       {
         "kind": "landing",
-        "sentence": ".github/audit-allowlist.json is now also read by .github/workflows/release.yml.",
+        "sentence": "site/audit-report.json is now written by .github/workflows/pages.yml.",
+        "subjects": [
+          "site/audit-report.json",
+          ".github/workflows/pages.yml"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": ".github/audit-allowlist.json is now also read by .github/workflows/pages.yml.",
         "subjects": [
           ".github/audit-allowlist.json",
-          ".github/workflows/release.yml"
+          ".github/workflows/pages.yml"
         ]
       },
       {
         "kind": "landing",
-        "sentence": "logos/ is now also read by CONTRIBUTING.md.",
+        "sentence": ".github/sync-brand-canonical.txt is now read by scripts/sync-org-logos.sh.",
         "subjects": [
-          "logos/",
-          "CONTRIBUTING.md"
+          ".github/sync-brand-canonical.txt",
+          "scripts/sync-org-logos.sh"
         ]
       },
       {
         "kind": "landing",
-        "sentence": "logos/scalarscope/readme.png is now read by manifest.json.",
-        "subjects": [
-          "logos/scalarscope/readme.png",
-          "manifest.json"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "And 2 more new writers and readers of places.",
+        "sentence": "And 5 more new writers and readers of places.",
         "subjects": []
       },
       {
         "kind": "counts",
-        "sentence": "4 files added, 1 removed and 23 changed content, across 6 parts.",
+        "sentence": "4 files added, 1 removed and 52 changed content, across 8 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "d0436e24205bc71300bbbcb561d50bc052d15827",
-      "generatedAt": "2026-12-05T18:44:36.968Z"
+      "commit": "32037ab45427e98a65c6cb0b354ae6f9e3041c60",
+      "generatedAt": "2026-12-08T20:07:20.527Z"
     },
     "unchanged": false
   },
-  "changesTogether": [],
+  "changesTogether": [
+    {
+      "a": "src/commands/migrate.ts",
+      "b": "tests/add-gallery.test.ts",
+      "either": 6,
+      "partLabels": [
+        "src",
+        "tests"
+      ],
+      "parts": [
+        "src",
+        "tests"
+      ],
+      "relation": "b-imports-a",
+      "shared": 4
+    },
+    {
+      "a": "src/utils/marker-parser.ts",
+      "b": "src/utils/readme-parser.ts",
+      "either": 7,
+      "partLabels": [
+        "src",
+        "src"
+      ],
+      "parts": [
+        "src",
+        "src"
+      ],
+      "relation": "inside",
+      "shared": 4
+    },
+    {
+      "a": "tests/marker-parser.test.ts",
+      "b": "tests/readme-parser.test.ts",
+      "either": 7,
+      "partLabels": [
+        "tests",
+        "tests"
+      ],
+      "parts": [
+        "tests",
+        "tests"
+      ],
+      "relation": "inside",
+      "shared": 4
+    }
+  ],
   "changesTogetherNote": [
-    "2 files changed together with their own tests, as expected.",
+    "4 files changed together with their own tests, as expected.",
+    "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
-  "changesTogetherWithTests": 2,
-  "commit": "32037ab45427e98a65c6cb0b354ae6f9e3041c60",
+  "changesTogetherWithTests": 4,
+  "commit": "a0876d19c0fa3f322a98b88b5e664717bae5394e",
   "defaultBranch": "main",
-  "derived": "11 parts, mostly images (282 files) and Markdown (61); code in TypeScript (41), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
+  "derived": "11 parts, mostly images (282 files) and Markdown (61); code in TypeScript (43), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
   "doors": [
     {
       "builds": [
@@ -186,12 +230,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 17
+          "files": 18
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 21
+          "files": 22
         },
         {
           "boundary": "site",
@@ -219,19 +263,20 @@
         "tests/readme-parser.test.ts",
         "tests/remove-swap-failure.test.ts",
         "tests/remove.test.ts",
+        "tests/scripts.test.ts",
         "tests/stats.test.ts",
         "tests/sync.test.ts",
         "tests/verify.test.ts"
       ],
-      "runsCount": 22,
-      "runsMore": 19,
+      "runsCount": 23,
+      "runsMore": 20,
       "sends": [
         "uploads coverage to Codecov"
       ],
       "stages": [],
       "triggers": [
         "on a pull request",
-        "on a push touching 17 paths",
+        "on a push touching 18 paths",
         "or by hand"
       ]
     },
@@ -259,12 +304,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 17
+          "files": 18
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 21
+          "files": 22
         },
         {
           "boundary": "site",
@@ -292,12 +337,13 @@
         "tests/readme-parser.test.ts",
         "tests/remove-swap-failure.test.ts",
         "tests/remove.test.ts",
+        "tests/scripts.test.ts",
         "tests/stats.test.ts",
         "tests/sync.test.ts",
         "tests/verify.test.ts"
       ],
-      "runsCount": 22,
-      "runsMore": 19,
+      "runsCount": 23,
+      "runsMore": 20,
       "sends": [
         "uploads dist-tarballs/* and files named at run time to the release",
         "publishes to npm and creates a GitHub release (on a run by hand, only with dry_run false)"
@@ -322,6 +368,11 @@
       "pushes": false,
       "reach": [
         {
+          "boundary": "scripts",
+          "depth": 0,
+          "files": 1
+        },
+        {
           "boundary": "site",
           "depth": 0,
           "files": 8
@@ -329,24 +380,26 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 17
+          "files": 18
         }
       ],
       "runs": [
+        "scripts/check-audit-allowlist.mjs",
         "site/astro.config.mjs",
         "site/src/"
       ],
-      "runsCount": 2,
+      "runsCount": 3,
       "runsMore": 0,
       "sends": [
         "deploys the site on a push to main or by hand"
       ],
       "stages": [],
       "triggers": [
-        "on a pull request touching 8 paths",
-        "on a push to main touching 8 paths",
+        "on a pull request touching 10 paths",
+        "on a push to main touching 10 paths",
         "or by hand"
-      ]
+      ],
+      "untracked": "site/audit-report.json, which is not tracked"
     },
     {
       "builds": [
@@ -375,7 +428,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 17
+          "files": 18
         }
       ],
       "runs": [
@@ -440,7 +493,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 17
+          "files": 18
         }
       ],
       "runs": [
@@ -475,10 +528,11 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-08T20:07:20.527Z",
+  "generatedAt": "2026-12-11T07:09:44.866Z",
   "limits": [
     "6 reads use paths built at run time and are not named here.",
-    "24 writes and 66 reads go to a path their caller passes, not to this repository.",
+    "1 write goes to places this repository does not track, so it is not listed as generated.",
+    "22 writes and 65 reads go to a path their caller passes, not to this repository.",
     "8 reads go to the directory the command is run in (README.md, logos/ and manifest.json), not to this repository.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
@@ -500,6 +554,9 @@
   "readers": [],
   "repo": "mcp-tool-shop-org/brand",
   "sequences": [],
+  "spawnTested": [
+    "scripts"
+  ],
   "startDoor": ".github/workflows/ci.yml",
   "startHere": [
     ".github/workflows/ci.yml",
@@ -509,9 +566,9 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 60,
+  "testFiles": 61,
   "testedBy": {
-    "scripts": 0,
+    "scripts": 1,
     "src": 19
   },
   "testedCodeParts": 2,
@@ -519,13 +576,9 @@
   "unread": [],
   "unreadFiles": 0,
   "unreadNote": [],
-  "untested": [
-    {
-      "part": "scripts",
-      "partLabel": "scripts",
-      "testedBy": 0
-    }
+  "untested": [],
+  "untestedNote": [
+    "scripts is touched by tests only through a spawn: a test runs its files as a child process."
   ],
-  "untestedNote": [],
   "written": 1
 }

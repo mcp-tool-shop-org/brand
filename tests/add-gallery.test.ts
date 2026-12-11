@@ -41,6 +41,7 @@ let errorSpy: ReturnType<typeof vi.spyOn>;
 let exitSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  process.exitCode = undefined;
   tempDir = mkdtempSync(join(tmpdir(), 'brand-add-gallery-test-'));
   logosDir = join(tempDir, 'logos');
   sourceDir = join(tempDir, 'source');
@@ -58,6 +59,7 @@ afterEach(() => {
   logSpy.mockRestore();
   errorSpy.mockRestore();
   exitSpy.mockRestore();
+  process.exitCode = undefined;
   rmSync(tempDir, { recursive: true, force: true });
 });
 
@@ -70,16 +72,11 @@ class ProcessExitError extends Error {
 }
 
 async function expectExit(code: number, fn: () => Promise<void>): Promise<void> {
-  try {
-    await fn();
-    throw new Error(`expected process.exit(${code}) but it did not exit`);
-  } catch (err) {
-    if (err instanceof ProcessExitError) {
-      expect(err.code).toBe(code);
-      return;
-    }
-    throw err;
-  }
+  process.exitCode = undefined;
+  await fn();
+  expect(exitSpy).not.toHaveBeenCalled();
+  expect(process.exitCode).toBe(code);
+  process.exitCode = undefined;
 }
 
 /**
@@ -686,5 +683,22 @@ describe('runAddGallery — pre-existing hand-created gallery folders are untouc
     });
 
     expect(readFileSync(join(turnaroundsDir, 'captain.png'), 'utf-8')).toBe('new-captain-content');
+  });
+
+  it('writes to an explicit --manifest path when provided (AUD-05)', async () => {
+    seedSourceFile('a.png');
+    const customManifest = join(tempDir, 'elsewhere', 'custom-manifest.json');
+    mkdirSync(join(tempDir, 'elsewhere'), { recursive: true });
+
+    await runAddGallery({
+      slug: 'widget',
+      sourceDir,
+      logos: logosDir,
+      manifest: customManifest,
+    });
+
+    expect(existsSync(customManifest)).toBe(true);
+    expect(existsSync(manifestPath)).toBe(false);
+    expect(Object.keys(readManifest(customManifest).assets)).toEqual(['logos/widget/gallery/a.png']);
   });
 });

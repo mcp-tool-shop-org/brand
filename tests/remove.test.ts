@@ -42,6 +42,7 @@ class ProcessExitError extends Error {
 }
 
 beforeEach(() => {
+  process.exitCode = undefined;
   tempDir = mkdtempSync(join(tmpdir(), 'brand-remove-test-'));
   logosDir = join(tempDir, 'logos');
   manifestPath = join(tempDir, 'manifest.json');
@@ -57,20 +58,16 @@ afterEach(() => {
   logSpy.mockRestore();
   errorSpy.mockRestore();
   exitSpy.mockRestore();
+  process.exitCode = undefined;
   rmSync(tempDir, { recursive: true, force: true });
 });
 
 async function expectExit(code: number, fn: () => Promise<void>): Promise<void> {
-  try {
-    await fn();
-    throw new Error(`expected process.exit(${code}) but it did not exit`);
-  } catch (err) {
-    if (err instanceof ProcessExitError) {
-      expect(err.code).toBe(code);
-      return;
-    }
-    throw err;
-  }
+  process.exitCode = undefined;
+  await fn();
+  expect(exitSpy).not.toHaveBeenCalled();
+  expect(process.exitCode).toBe(code);
+  process.exitCode = undefined;
 }
 
 /**
@@ -491,4 +488,20 @@ describe('runRemove — swap failure reporting is honest', () => {
     expect(said).not.toContain('ALSO failed');
   });
 
+  it('rejects ASCII control characters in --gallery with exit 2 and supports custom --manifest path (AUD-05)', async () => {
+    seedPrimary('widget');
+    seedGalleryFile('widget', 'turnarounds', 'a.png');
+    const customManifest = join(tempDir, 'custom-dir', 'custom.manifest.json');
+    mkdirSync(join(tempDir, 'custom-dir'), { recursive: true });
+    writeManifest(generateManifest(logosDir), customManifest);
+
+    await expectExit(2, () =>
+      runRemove({ slug: 'widget', gallery: 'bad\x00gal', logos: logosDir, manifest: customManifest, yes: true }),
+    );
+
+    await runRemove({ slug: 'widget', gallery: 'turnarounds', logos: logosDir, manifest: customManifest, yes: true });
+    expect(process.exitCode).toBeUndefined();
+    const updated = readManifest(customManifest);
+    expect(Object.keys(updated.assets)).toEqual(['logos/widget/readme.png']);
+  });
 });

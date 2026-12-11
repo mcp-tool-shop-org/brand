@@ -2,11 +2,11 @@
 
 ## Stack
 
-- TypeScript CLI published to npm (@mcptoolshop/brand)
-- 148+ logos stored in `logos/<slug>/readme.{png,jpg}`
-- SHA-256 manifest (manifest.json)
-- GitHub Actions: CI (verify), sync (daily collection), pages (site), publish (npm)
-- Vitest tests for manifest and README parser
+- TypeScript CLI published to npm (`@mcptoolshop/brand`, 10 subcommands)
+- 260+ tracked assets stored in `logos/<slug>/readme.<ext>`, `<gallery>/*`, and `model/*`
+- SHA-256 manifest (`manifest.json`) with `lstat` + `realpath` symlink containment and explicit `AssetRole`
+- GitHub Actions: CI (verify + coverage + Atlas + npm audit), sync (weekly org collection + tripwire), pages (Astro site + 3D model passthrough), release (OIDC + SLSA + Cosign), scorecard (OpenSSF)
+- 500+ Vitest tests + `fast-check` property-based fuzzing
 
 ## Primary seam: Identity truth
 

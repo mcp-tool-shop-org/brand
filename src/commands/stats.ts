@@ -4,11 +4,17 @@
  * Shows total logos, format breakdown, and manifest integrity status.
  */
 
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { extname } from 'node:path';
 import { globSync } from 'glob';
 import chalk from 'chalk';
-import { getFormatGlob, type Manifest } from '../manifest.js';
+import {
+  getFormatGlob,
+  readManifest,
+  ManifestParseError,
+  ManifestIOError,
+  type Manifest,
+} from '../manifest.js';
 
 interface StatsOptions {
   logos: string;
@@ -96,27 +102,31 @@ export async function runStats(opts: StatsOptions): Promise<void> {
   if (existsSync(manifestPath)) {
     let manifest: Manifest;
     try {
-      manifest = JSON.parse(readFileSync(manifestPath, 'utf-8')) as Manifest;
+      manifest = readManifest(manifestPath);
     } catch (err) {
-      const msg = `Manifest is not valid JSON (${manifestPath}): ${(err as Error).message}`;
+      const msg = (err as Error).message;
+      const isParse = err instanceof ManifestParseError;
+      const exitCode = isParse
+        ? 2
+        : err instanceof ManifestIOError && err.code === 'ENOENT'
+          ? 2
+          : 3;
       if (opts.json) {
-        // Missing `else` fix: JSON mode must emit ONLY the JSON payload on
-        // stdout, matching "JSON mode: single object on stdout, nothing
-        // else" (see audit.ts). Previously the two console.error calls below
-        // ran UNCONDITIONALLY even in --json mode, so a `--json` consumer
-        // got the clean JSON on stdout AND a redundant human-readable
-        // message + fix hint on stderr every time.
-        process.stdout.write(JSON.stringify({ ok: false, error: 'parse', path: manifestPath, message: msg }, null, 2) + '\n');
+        process.stdout.write(
+          JSON.stringify(
+            { ok: false, error: isParse ? 'parse' : 'manifest-io', path: manifestPath, message: msg },
+            null,
+            2
+          ) + '\n'
+        );
       } else {
         console.error(chalk.red(`  ✗ ${msg}`));
         console.error(chalk.dim(`  Fix: re-run \`brand manifest\` to regenerate, then \`brand verify\`.`));
       }
-      // F-f4900c6e — exitCode instead of exit() right after a stdout write
-      // (see verify.ts's F-f0c1a1f8 for the full rationale). The explicit
-      // return is NOT optional -- without it, execution falls through to the
-      // `const assets = manifest.assets ?? {};` line below against an
-      // uninitialized `manifest`.
-      process.exitCode = 1;
+      // Malformed manifest (invalid JSON, null root, or missing/non-object
+      // "assets") maps to exit 2 (operator error), matching verify and
+      // `manifest --check` (AUD-05).
+      process.exitCode = exitCode;
       return;
     }
     const assets = manifest.assets ?? {};

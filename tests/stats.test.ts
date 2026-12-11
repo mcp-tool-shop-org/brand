@@ -276,7 +276,7 @@ describe('runStats (--json)', () => {
     await runStats({ logos: logosDir, manifest: manifestPath, json: true });
 
     expect(exitSpy).not.toHaveBeenCalled();
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode).toBe(2);
     expect(stderr).toEqual([]);
     const out = parseJsonOutput();
     expect(out.ok).toBe(false);
@@ -295,10 +295,23 @@ describe('runStats (--json)', () => {
     await runStats({ logos: logosDir, manifest: manifestPath, json: false });
 
     expect(exitSpy).not.toHaveBeenCalled();
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode).toBe(2);
     const joined = stderr.join('\n');
     expect(joined).toMatch(/not valid JSON|invalid JSON|JSON/i);
     expect(joined).toMatch(/Fix:/);
+  });
+
+  it('exits 2 cleanly (never TypeError exit 3) when manifest is JSON null or missing "assets" (AUD-05)', async () => {
+    seedLogos({ alpha: 'png' });
+    writeFileSync(manifestPath, 'null', 'utf-8');
+
+    await runStats({ logos: logosDir, manifest: manifestPath, json: true });
+
+    expect(exitSpy).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(2);
+    const out = parseJsonOutput();
+    expect(out.ok).toBe(false);
+    expect(out.error).toBe('parse');
   });
 
   // brand-core-04 — the primary/gallery role split (v1.0.6 headline data).

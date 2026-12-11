@@ -78,6 +78,7 @@ import { existsSync, readdirSync, lstatSync, renameSync, rmSync } from 'node:fs'
 import { join, relative, sep } from 'node:path';
 import { generateManifest, writeManifest, getGalleryFolders } from '../manifest.js';
 import { validateSlug, backupDirFor } from './add-gallery.js';
+import { isUnsafePathSegment, SEGMENT_CHAR_HINT } from '../utils/path-safety.js';
 
 export interface RemoveOptions {
   slug: string;
@@ -85,6 +86,7 @@ export interface RemoveOptions {
   dryRun?: boolean;
   yes?: boolean;
   logos?: string;
+  manifest?: string;
   json?: boolean;
   quiet?: boolean;
   verbose?: boolean;
@@ -131,24 +133,13 @@ function refuse(message: string, exitCode: number, code: string, extra?: Partial
   throw new RemoveError(message, exitCode, code, extra);
 }
 
-// Same char class as add-gallery.ts's own INVALID_SEGMENT_CHARS (see that
-// file's comment for the full rationale — a bare ":" alone is a plausible
-// fat-finger, e.g. pasting a Windows path fragment, that crashes an
-// unguarded fs call with a raw OS error instead of a clean operator error).
-// Kept as an independent copy rather than an import: add-gallery.ts's own
-// validateGalleryName is private (unexported) by design, and this
-// codebase's convention is that each command file owns its own small
-// path-safety helpers independently (see e.g. atomicWrite's doc comment in
-// sync.ts/migrate.ts for the same rule applied to a different helper).
-const INVALID_SEGMENT_CHARS = /[/\\:*?"<>|]/;
-
 function validateGalleryName(name: string): void {
   if (!name || name.trim().length === 0) {
     refuse('--gallery must be a non-empty string.', 2, 'invalid-gallery');
   }
-  if (INVALID_SEGMENT_CHARS.test(name) || name.includes('..') || name === '.') {
+  if (isUnsafePathSegment(name)) {
     refuse(
-      `--gallery "${name}" is not a valid path segment (no /, \\, :, *, ?, ", <, >, |, or ..).`,
+      `--gallery "${name}" is not a valid path segment (${SEGMENT_CHAR_HINT}).`,
       2,
       'invalid-gallery',
     );
@@ -273,6 +264,7 @@ function buildReRunCommand(opts: RemoveOptions): string {
   const parts = ['brand', 'remove', opts.slug];
   if (opts.gallery) parts.push('--gallery', opts.gallery);
   if (opts.logos && opts.logos !== 'logos') parts.push('--logos', opts.logos);
+  if (opts.manifest) parts.push('--manifest', opts.manifest);
   parts.push('--yes');
   return parts.join(' ');
 }
@@ -422,7 +414,7 @@ export async function runRemove(opts: RemoveOptions): Promise<void> {
     // header comment for why that's deliberate (gets both of manifest.ts's
     // invisibility mechanisms for free, with no manifest.ts change needed
     // this wave). ---
-    const manifestPath = join(logosDir, '..', 'manifest.json');
+    const manifestPath = opts.manifest ?? join(logosDir, '..', 'manifest.json');
     const backupDir = backupDirFor(targetDir);
 
     renameSync(targetDir, backupDir);
@@ -504,7 +496,8 @@ export async function runRemove(opts: RemoveOptions): Promise<void> {
       } else {
         console.error(chalk.red(`\n  ✗ ${err.message}\n`));
       }
-      process.exit(err.exitCode);
+      process.exitCode = err.exitCode;
+      return;
     }
 
     const e = err as NodeJS.ErrnoException;
@@ -522,6 +515,7 @@ export async function runRemove(opts: RemoveOptions): Promise<void> {
     } else {
       console.error(chalk.red(`\n  ✗ Unexpected error: ${message}\n`));
     }
-    process.exit(3);
+    process.exitCode = 3;
+    return;
   }
 }
