@@ -40,7 +40,7 @@ npm install -g @mcptoolshop/brand
 brand --version
 ```
 
-You should see a version number like `1.0.3`.
+You should see a version number like `1.1.3`.
 
 ### 3. Look at the logo registry
 
@@ -72,15 +72,15 @@ This scans their READMEs for broken logo links, badge collisions, and Markdown f
 
 ## Common mistakes
 
-1. **Forgetting to update the manifest after adding a logo.** If you drop a new file into `logos/` but don't run `brand manifest`, CI will fail because the manifest is stale. Always run `brand manifest` after adding or replacing logos.
+1. **Forgetting to update the manifest after adding a logo.** If you drop a new file into `logos/` without updating `manifest.json`, CI will fail because the manifest is stale. Running `npm install` in a clone automatically installs a `.githooks/pre-commit` hook that regenerates and stages `manifest.json` whenever `logos/` is staged — or you can always run `brand manifest` manually.
 
-2. **Editing manifest.json by hand.** The manifest is generated — don't edit it manually. Use `brand manifest` to regenerate it. Hand-editing can introduce mismatched hashes that are hard to debug.
+2. **Editing manifest.json by hand.** The manifest is generated — don't edit it manually. Use `brand manifest` (or `brand add-gallery` / `brand add-model` / `brand remove`) to keep hashes accurate.
 
 3. **Confusing shields.io badges with brand logos.** README badge URLs (like `img.shields.io/badge/...&logo=...`) look similar to brand logo URLs. The audit and migrate commands handle this automatically with multi-gate filtering, but be aware of it if you're manually inspecting results.
 
 4. **Running migrate without --dry-run first.** The migrate command rewrites README files. Always preview with `--dry-run` before applying changes to avoid unexpected edits.
 
-5. **Using non-image files in logos/.** Only image files (`.png`, `.jpg`, `.jpeg`, `.svg`, `.webp`) are tracked. Other file types in the `logos/` directory are silently ignored.
+5. **Using unsupported files in logos/.** Only primary/gallery image files (`.png`, `.jpg`, `.jpeg`, `.svg`, `.webp`) and reserved `logos/<slug>/model/` assets installed via `brand add-model` are tracked. Other file types under `logos/` are ignored.
 
 ## Next steps
 

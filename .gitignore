@@ -10,6 +10,7 @@ site/.astro/
 site/dist/
 site/node_modules/
 .polyglot-cache.json
+.polyglot-pins.json
 swarms/
 
 # Local repo-knowledge scaffolding (Phase 5 of full-treatment). rk.config.json

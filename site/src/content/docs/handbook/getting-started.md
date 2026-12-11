@@ -106,4 +106,23 @@ brand sync --slug <slug> --repos /path/to/clones --check   # CI gate: exit 1 on 
 brand sync --slug <slug> --repos /path/to/clones            # write it
 ```
 
-See the [CLI Reference](/brand/handbook/reference/#brand-add-gallery) for the full option list.
+## Install a 3D model with evidence channels
+
+When a repo needs to back a quantitative claim with an interactive 3D viewer and switchable texture layers (including `categorical: true` class-membership layers verified at ingest), stage `asset.glb`, `ch_<id>.<ext>`, and `view.json` in a flat directory and run:
+
+```bash
+brand add-model <slug> --from /path/to/model-dir --dry-run
+brand add-model <slug> --from /path/to/model-dir --yes
+```
+
+`add-model` enforces `GATE-SEQUENCE`, flat-layout validation, and `CHECK-CAT` (proving every categorical texture is an opaque, palette-indexed PNG whose `PLTE` entries are a subset of the declared hex palette) before atomically installing into `logos/<slug>/model/` and regenerating `manifest.json`.
+
+## Reconcile against a live GitHub org
+
+Audit every README and reconcile registry slugs against the live org without cloning anything (opt-in network access via `GH_TOKEN` or `GITHUB_TOKEN`):
+
+```bash
+brand audit --remote --org mcp-tool-shop-org
+```
+
+See the [CLI Reference](/brand/handbook/reference/) for the complete option list across all 10 subcommands.

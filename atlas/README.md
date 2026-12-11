@@ -1,22 +1,15 @@
 # brand: how it works
 
-Mapped at 2026-12-11 from commit a0876d1 by Atlas 1.28.0.
+Mapped at 2026-12-11 from commit 8322d02 by Atlas 1.28.0.
 
 ## What this is
 
 11 parts, mostly images (282 files) and Markdown (61); code in TypeScript (43), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.
 
-## What changed since 2026-12-08 (32037ab)
+## What changed since 2026-12-11 (a0876d1)
 
-- CI's push trigger now also names `.github/sync-brand-canonical.txt`.
-- CI now also runs tests/scripts.test.ts.
-- Deploy site to GitHub Pages's pull request trigger now also names `.github/audit-allowlist.json` and `scripts/check-audit-allowlist.mjs`.
-- And 3 more changes to doors.
-- site/audit-report.json is now written by .github/workflows/pages.yml.
-- .github/audit-allowlist.json is now also read by .github/workflows/pages.yml.
-- .github/sync-brand-canonical.txt is now read by scripts/sync-org-logos.sh.
-- And 5 more new writers and readers of places.
-- 4 files added, 1 removed and 52 changed content, across 8 parts.
+- logos/ is now also read by site/src/content/docs/handbook/reference.md.
+- 19 files changed content, across 2 parts.
 
 ## What comes in
 
@@ -60,13 +53,9 @@ CI writes nothing this map can see.
 
 ## What tends to change together
 
-- **src/commands/migrate.ts** and **tests/add-gallery.test.ts** changed together in 4 of 6 commits, and the tests part imports the src part.
-- **src/utils/marker-parser.ts** and **src/utils/readme-parser.ts** changed together in 4 of 7 commits, inside the src part.
-- **tests/marker-parser.test.ts** and **tests/readme-parser.test.ts** changed together in 4 of 7 commits, inside the tests part.
+No two source files, other than a file and its own test, changed together often enough to name.
 
-4 files changed together with their own tests, as expected.
-
-Confidence is low: fewer than 25 source files reach 10 revisions in the window.
+2 files changed together with their own tests, as expected.
 
 Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do.
 

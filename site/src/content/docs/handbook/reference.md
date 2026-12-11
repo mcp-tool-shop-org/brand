@@ -38,8 +38,9 @@ brand manifest [options]
 | `--logos <path>` | `logos` | Path to the logos directory |
 | `--output <path>` | `manifest.json` | Output path for the manifest |
 | `--check` | `false` | Check mode — exit 1 if manifest would change (for CI) |
+| `--json` | `false` | Emit a single JSON object describing the result |
 
-**Tracked formats:** `.png`, `.jpg`, `.jpeg`, `.svg`, `.webp`. All other files under `logos/` are ignored.
+**Tracked formats:** `.png`, `.jpg`, `.jpeg`, `.svg`, `.webp` for primary logos and galleries, plus `.glb`, `.png`, `.webp`, and `.json` inside the reserved `logos/<slug>/model/` directory. All other files under `logos/` are ignored.
 
 **Manifest structure:**
 
@@ -66,7 +67,7 @@ brand manifest [options]
 }
 ```
 
-Every asset carries an explicit `role`: `"primary"` for the one canonical `readme.<ext>` at a slug's root, `"gallery"` for a file inside a direct subfolder of the slug (plus `gallery`, the subfolder name). The scan is bounded to these two levels — nesting deeper than one subfolder is not tracked. See [brand add-gallery](#brand-add-gallery) and [brand sync](#brand-sync) below.
+Every asset carries an explicit `role`: `"primary"` for the one canonical `readme.<ext>` at a slug's root, `"gallery"` for an image inside a direct subfolder of the slug (plus `gallery`, the subfolder name), or `"model"`, `"channel"`, / `"model-manifest"` inside the reserved `logos/<slug>/model/` subfolder. The scan is bounded to these two levels — nesting deeper than one subfolder is not tracked. See [brand add-gallery](#brand-add-gallery), [brand add-model](#brand-add-model), and [brand sync](#brand-sync) below.
 
 ---
 
@@ -82,9 +83,11 @@ brand audit [options]
 |--------|---------|-------------|
 | `--repos <path>` | `.` | Parent directory containing repo clones |
 | `--logos <path>` | `logos` | Path to the logos directory |
+| `--manifest <path>` | `manifest.json` | Path to `manifest.json` (resolves asset roles for the multiple-logo-matches check) |
 | `--brand-base <url>` | `https://raw.githubusercontent.com/mcp-tool-shop-org/brand/main` | Base URL for brand assets |
 | `--remote` | `false` | Audit against the live GitHub org over the network instead of local clones |
 | `--org <org>` | `mcp-tool-shop-org` | Org(s) to check when `--remote` is set — comma-separated |
+| `--json` | `false` | Emit findings as a single JSON object |
 
 **Checks performed:**
 - Broken `raw.githubusercontent.com` logo URLs
@@ -175,6 +178,7 @@ brand add-gallery <slug> <source-dir> [options]
 | `--order <files>` | — | Comma-separated original filenames in desired display order (must cover every image in `source-dir`) |
 | `--dry-run` | `false` | Preview added/updated/removed files without modifying anything |
 | `--logos <path>` | `logos` | Path to the logos directory |
+| `--manifest <path>` | `<logos>/../manifest.json` | Path to `manifest.json` |
 | `--json` | `false` | Emit a single JSON object describing the result |
 
 **Idempotent full resync:** re-running after `source-dir` changes reconciles the target folder to match — new files are added, changed files updated (compared by content hash, never file modification time), and files removed from `source-dir` are removed from the gallery too. Not append-only.
@@ -182,6 +186,32 @@ brand add-gallery <slug> <source-dir> [options]
 **Ordering:** defaults to a natural (numeric-aware) filename sort — never trusts directory-read order, which is platform-dependent. `--order` pins an explicit order via zero-padded numeric-prefix renaming, so the target folder's natural sort durably reproduces the requested order with no extra state file.
 
 **Manifest:** regenerated automatically at the end of every real run — no separate `brand manifest` step needed.
+
+---
+
+## brand add-model
+
+Install a 3D model (`asset.glb`), switchable texture channels (`ch_<id>.png|webp`), and subject-authored metadata (`view.json`) into `logos/<slug>/model/` (tracked via Git LFS).
+
+```bash
+brand add-model <slug> --from <dir> [options]
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--from <dir>` | *(required)* | Flat source directory containing `asset.glb`, `ch_<id>.<ext>`, and `view.json` |
+| `--dry-run` | `false` | Run all ingest gates and preview the install without writing files |
+| `--yes` | `false` | Confirm a real (non-dry-run) install — required for any write |
+| `--logos <path>` | `logos` | Path to the logos directory |
+| `--manifest <path>` | `manifest.json` | Path to `manifest.json` |
+| `--json` | `false` | Emit a single JSON object describing the result |
+
+**Ingest gates (all refusals, not warnings):**
+- **`GATE-SEQUENCE`** — refuses if an existing `manifest.json` predates the `model` role and mis-records `logos/<slug>/model/*` entries under `role: "gallery"`.
+- **`NESTED LAYOUT`** — refuses if `--from` contains subdirectories (the manifest scan is bounded to two levels so nested files can never sit unhashed on disk).
+- **`CHECK-CAT`** — for every channel declaring `categorical: true` in `view.json`, verifies that `filter === "nearest"`, a non-empty `#rrggbb` `palette` is declared, and the texture is an **opaque** (`no tRNS chunk`) palette-indexed PNG (IHDR colour type 3) whose `PLTE` entries are a strict subset of the declared palette.
+
+**Exit codes:** `0` installed (or dry-run preview) · `1` confirmation refused (missing `--yes`) · `2` operator error or failed ingest gate · `3` unexpected IO / rollback error.
 
 ---
 
@@ -215,6 +245,8 @@ brand sync --slug <slug> [options]
 
 A marker inside a fenced or indented code block is documentation, not a live block, and is skipped. If that happens, `sync` tells you which line the marker was on and which line opened the code block — a marker that is present but ignored should never look identical to a marker you forgot to write.
 
+**Exit codes:** `0` success (synced, or `--check` found no drift) · `1` drift detected (`--check` mode only) · `2` operator error (missing README, missing marker, ambiguous gallery) · `3` unexpected IO error.
+
 ---
 
 ## brand remove
@@ -231,8 +263,9 @@ brand remove <slug> [options]
 | `--yes` | `false` | Required to actually delete. Without it the command refuses and prints what it would have removed |
 | `--dry-run` | `false` | Print exactly what would be removed and exit without touching anything |
 | `--logos <path>` | `logos` | Path to the logos directory |
+| `--manifest <path>` | `<logos>/../manifest.json` | Path to `manifest.json` |
 | `--json` | `false` | Emit a single JSON object describing the result |
-| `--quiet` | `false` | Suppress human-readable output |
+| `-q, --quiet` | `false` | Suppress human-readable output |
 
 This is the only command that destroys assets, so it is deliberately awkward. `--yes` is mandatory for a real run, and the refusal message names the file count, the total bytes, and the exact command to re-run:
 
@@ -272,6 +305,4 @@ brand history my-tool --limit 5 --json
 
 This is the fastest way to answer "when did this logo change, and to what?" without hand-reading `git log`. It reads local git only — no network.
 
-**Exit codes:** `0` success · `2` operator error (unknown slug, not a git repository, git not installed, repository with no commits) · `3` unexpected.
-
-**Exit codes:** 0 success (synced, or `--check` found no drift); 1 drift detected (`--check` mode only); 2 operator error (missing README, missing marker, ambiguous gallery); 3 unexpected IO error.
+**Exit codes:** `0` success · `2` operator error (unknown slug, invalid segment, not a git repository, git not installed) · `3` unexpected.

@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.3] - 2026-12-11
 
 ### Fixed — logos & sync integrity
 
@@ -17,7 +17,7 @@
 
 - **Subcommand exit-code, path-safety, and `--manifest` parity (`AUD-05`).** Extracted `src/utils/path-safety.ts` (`\x00-\x1f` control-byte rejection across `add-gallery`, `remove`, and `history`, plus shared `atomicWriteFile`), replaced remaining post-JSON `process.exit()` calls in `add-gallery`, `remove`, `sync`, and `migrate` with natural `process.exitCode` drain, switched `brand stats` to `readManifest()` (exiting `2` on malformed or `null` manifests), and added `--manifest <path>` to `brand add-gallery` and `brand remove`.
 - **`CHECK-CAT` `tRNS` rejection, `--!>` comment symmetry, and tooling tests (`AUD-06`).** `checkCategoricalPalette` in `src/png-palette.ts` now rejects indexed PNGs carrying a `tRNS` transparency chunk; `isImgInsideComment` in `src/utils/readme-parser.ts` recognizes `--!>` symmetrically with multi-line comment carry; added `tests/scripts.test.ts` covering `scripts/check-audit-allowlist.mjs`, `scripts/install-hooks.mjs`, and `scripts/sync-org-logos.sh` helpers.
-- **Reconciled operator documentation (`AUD-07`).** Updated sync cadence (`weekly`), exit-code table, 10-command CLI reference (including `brand add-model`), and Node 22/24 CI matrix notes across `README.md` (and translations), `SECURITY.md`, `.github/SECURITY-CONTROLS.md`, `SHIP_GATE.md`, `src/cli.ts`, and `site/`.
+- **Reconciled operator documentation & Full Treatment (`AUD-07`).** Updated sync cadence (`weekly`), exit-code table, 10-command CLI reference (including `brand add-model` in both `README.md` and the Starlight handbook), Codecov badge, explicit `package.json` `files[]` / `bin` / `verify` script (`shipcheck pack` Gate H green), and Node 22/24 CI matrix notes across `README.md` (and 7 translations), `SECURITY.md`, `.github/SECURITY-CONTROLS.md`, `SHIP_GATE.md`, `SCORECARD.md`, `src/cli.ts`, and `site/`.
 
 ### Added — logos
 
