@@ -16,6 +16,7 @@ tests/fixtures/crlf.md binary
 # a correct-looking file. Same argument as the tests/fixtures rule above: git
 # must not rewrite bytes that something other than a human diff depends on.
 .githooks/* text eol=lf
+scripts/*.sh text eol=lf
 
 # Brand asset formats tracked by src/manifest.ts (see SUPPORTED_FORMATS).
 # Raster formats get a global `binary` rule (== `-text -diff`): there is no

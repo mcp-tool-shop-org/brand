@@ -45,9 +45,13 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      # lfs: true is required here: when the sync detects logo updates elsewhere
+      # in the org it runs `node dist/cli.js manifest`, which would otherwise
+      # hash ~130-byte LFS pointers for any `logos/*/model/*` assets.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          lfs: true
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -139,10 +143,10 @@ jobs:
           PR_BODY=$(cat <<'EOF'
           ## Auto-sync
 
-          Daily logo sync from all repos in **mcp-tool-shop-org**.
+          Weekly logo sync from all repos in **mcp-tool-shop-org**.
 
           - New logos added to `logos/`
-          - Updated logos replaced
+          - Updated sync-managed logos replaced (brand-canonical overrides preserved)
           - `manifest.json` regenerated
 
           **Review:** Check the diff for any unexpected additions or hash changes before merging.
@@ -203,18 +207,20 @@ jobs:
           ADDED="${{ steps.sync.outputs.added }}"
           CHANGED_COUNT="${{ steps.sync.outputs.changed_count }}"
           UNCHANGED="${{ steps.sync.outputs.unchanged }}"
+          PROTECTED="${{ steps.sync.outputs.protected }}"
           SKIPPED="${{ steps.sync.outputs.skipped }}"
           REJECTED="${{ steps.sync.outputs.rejected }}"
           NET_ERR="${{ steps.sync.outputs.network_errors }}"
           SUSPICIOUS_COUNT="${{ steps.sync.outputs.suspicious_count }}"
           {
-            echo "## Daily sync — $(date -u +%Y-%m-%d)"
+            echo "## Weekly sync — $(date -u +%Y-%m-%d)"
             echo ""
             echo "| Metric | Count |"
             echo "| --- | --- |"
             echo "| New logos | ${ADDED:-0} |"
             echo "| Updated logos | ${CHANGED_COUNT:-0} |"
             echo "| Unchanged | ${UNCHANGED:-0} |"
+            echo "| Preserved (brand-canonical / diverged) | ${PROTECTED:-0} |"
             echo "| No logo found | ${SKIPPED:-0} |"
             echo "| Rejected (not an image / too large) | ${REJECTED:-0} |"
             echo "| Network errors | ${NET_ERR:-0} |"
@@ -289,11 +295,6 @@ jobs:
           SUSPICIOUS_DETAILS: ${{ steps.sync.outputs.suspicious_details }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          existing=$(gh issue list --label logo-divergence-suspicious --state open --json number --jq 'length')
-          if [ "${existing:-0}" -gt 0 ]; then
-            echo "An open logo-divergence-suspicious issue already exists — not opening another."
-            exit 0
-          fi
           # Idempotent: creates the label the first time this ever fires,
           # updates its color/description in place on later runs, and never
           # errors just because the label already exists.
@@ -302,10 +303,17 @@ jobs:
             --description "Sync tripwire: registry logo diverged from upstream outside the normal sync flow" \
             --force >/dev/null 2>&1 || true
           {
-            echo "The daily logo sync found **$SUSPICIOUS_COUNT** logo(s) where the"
-            echo "registry's copy differed from upstream AND the most recent commit to"
+            echo "The weekly logo sync found **$SUSPICIOUS_COUNT** unacknowledged logo(s) where"
+            echo "the registry's copy differed from upstream AND the most recent commit to"
             echo "touch that file in this repo's history was not the sync automation's"
             echo "own commit."
+            echo ""
+            echo "The sync preserved the registry copy (never auto-clobbering a direct commit"
+            echo "in \`brand\`). To resolve:"
+            echo "- If the \`brand\` logo is canonical and upstream simply retains a stale root"
+            echo "  \`logo.png\`/\`readme.png\`, add the slug to \`.github/sync-brand-canonical.txt\`"
+            echo "  (or remove the stale upstream root file)."
+            echo "- If the change in \`brand\` was unexpected, inspect git history and revert."
             echo ""
             echo "Affected:"
             echo '```'
@@ -317,11 +325,32 @@ jobs:
             echo "(see \`.github/SECURITY-CONTROLS.md\`). It means a human should confirm"
             echo "who made that commit and why before assuming it's benign."
             echo ""
-            echo "The sync PR proceeds normally for review; this issue exists so the"
-            echo "anomaly itself is tracked and not lost in an Actions log nobody reads."
-            echo ""
             echo "See [run log]($RUN_URL)."
           } > /tmp/suspicious-issue-body.md
+
+          existing_num=$(gh issue list --label logo-divergence-suspicious --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing_num" ]; then
+            prev_body=$(gh issue view "$existing_num" --json body --jq '.body // ""' 2>/dev/null || true)
+            if printf '%s\n' "$prev_body" | grep -Fq "$SUSPICIOUS_DETAILS"; then
+              echo "Open issue #$existing_num already lists the exact same divergence set — no duplicate comment needed."
+            else
+              gh issue edit "$existing_num" \
+                --title "Suspicious logo divergence detected (updated $(date -u +%Y-%m-%d))" \
+                --body-file /tmp/suspicious-issue-body.md
+              {
+                echo "Updated divergence set detected on $(date -u +%Y-%m-%d) (**$SUSPICIOUS_COUNT** affected):"
+                echo ""
+                echo '```'
+                echo "$SUSPICIOUS_DETAILS"
+                echo '```'
+                echo ""
+                echo "See [run log]($RUN_URL)."
+              } > /tmp/suspicious-issue-comment.md
+              gh issue comment "$existing_num" --body-file /tmp/suspicious-issue-comment.md
+            fi
+            exit 0
+          fi
+
           gh issue create \
             --title "Suspicious logo divergence detected ($(date -u +%Y-%m-%d))" \
             --label logo-divergence-suspicious \
@@ -342,6 +371,6 @@ jobs:
           fi
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           gh issue create \
-            --title "Daily sync: manifest verify failed ($(date -u +%Y-%m-%d))" \
+            --title "Weekly sync: manifest verify failed ($(date -u +%Y-%m-%d))" \
             --label sync-failure \
-            --body "The daily sync regenerated \`manifest.json\` but verification failed. See [run log]($RUN_URL)."
+            --body "The weekly sync regenerated \`manifest.json\` but verification failed. See [run log]($RUN_URL)."

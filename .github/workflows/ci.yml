@@ -37,6 +37,7 @@ on:
       # spend minutes for no signal.
       - 'scripts/**'
       - '.github/audit-allowlist.json'
+      - '.github/sync-brand-canonical.txt'
       - 'vitest.config.ts'
       # Codecov reads its status and comment settings from this file.
       - 'codecov.yml'
@@ -214,9 +215,13 @@ jobs:
     permissions:
       contents: read
     steps:
+      # lfs: true is set ONLY on jobs that read `logos/*/model/*` bytes
+      # (integrity, pages build, release verify, sync), leaving lint-test-build
+      # and codecov at lfs: false to conserve the 10 GiB/month Free LFS quota.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          lfs: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22

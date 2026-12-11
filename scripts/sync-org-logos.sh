@@ -5,8 +5,12 @@
 #
 # For each repo in the org:
 #   1. Check if it has a logo file (readme.png, readme.jpg, logo.png, logo.jpg)
-#   2. Download it to logos/<repo-name>/readme.<ext>
-#   3. Report new/changed/unchanged/no-logo/rejected/network-errors
+#   2. Resolve its canonical slug directory case-insensitively so case-only
+#      repo renames on GitHub never create colliding sibling directories on
+#      case-sensitive Linux runners (e.g. logos/ScalarScope vs logos/scalarscope)
+#   3. Add new logos, update sync-bot-managed logos, and preserve
+#      brand-canonical / maintainer-authored logos without clobbering them
+#   4. Report new/updated/unchanged/protected/no-logo/rejected/network-errors
 #
 # Portability: prefers GNU `sha256sum` (Linux runners) and falls back to
 # `shasum -a 256` (macOS). At least one must be on PATH.
@@ -18,9 +22,11 @@ set -euo pipefail
 ORG="mcp-tool-shop-org"
 DRY_RUN=false
 LOGOS_DIR="logos"
+CANONICAL_ALLOWLIST=".github/sync-brand-canonical.txt"
 CHANGED=0
 ADDED=0
 UNCHANGED=0
+PROTECTED=0
 SKIPPED=0
 REJECTED=0
 NETWORK_ERRORS=0
@@ -58,6 +64,46 @@ hash_file() {
   fi
 }
 
+# Resolve $repo against existing directories under $LOGOS_DIR case-insensitively.
+# On a case-sensitive Linux runner, a GitHub repo renamed from `ScalarScope` to
+# `scalarscope` would otherwise create `logos/scalarscope/` alongside
+# `logos/ScalarScope/` — a case-only git tree collision that dirties every
+# Windows/macOS checkout and breaks `brand verify` on case-insensitive disks.
+resolve_slug_name() {
+  local requested="$1"
+  if [[ -d "$LOGOS_DIR/$requested" ]]; then
+    printf '%s\n' "$requested"
+    return 0
+  fi
+  if [[ -d "$LOGOS_DIR" ]]; then
+    local existing
+    existing=$(find "$LOGOS_DIR" -mindepth 1 -maxdepth 1 -type d -iname "$requested" 2>/dev/null | head -n 1 || true)
+    if [[ -n "$existing" ]]; then
+      basename "$existing"
+      return 0
+    fi
+  fi
+  printf '%s\n' "$requested"
+}
+
+# True (exit 0) if $slug is listed in .github/sync-brand-canonical.txt
+# (matched case-insensitively, ignoring `#` comments and blank lines).
+is_brand_canonical() {
+  local slug="$1"
+  [[ ! -f "$CANONICAL_ALLOWLIST" ]] && return 1
+  local line cleaned slug_lc
+  slug_lc=$(printf '%s' "$slug" | tr '[:upper:]' '[:lower:]')
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    cleaned="${line%%#*}"
+    cleaned=$(printf '%s' "$cleaned" | tr -d '[:space:]')
+    [[ -z "$cleaned" ]] && continue
+    if [[ "$(printf '%s' "$cleaned" | tr '[:upper:]' '[:lower:]')" == "$slug_lc" ]]; then
+      return 0
+    fi
+  done < "$CANONICAL_ALLOWLIST"
+  return 1
+}
+
 # --- Tripwire support -------------------------------------------------------
 #
 # Context: the SHA-256 manifest (manifest.json) proves internal consistency
@@ -75,24 +121,26 @@ hash_file() {
 # supporting half of that check: when a registry copy differs from the
 # freshly-downloaded upstream file, it answers "was the most recent commit
 # to touch this path on the default branch the sync automation's own
-# commit, or something else?" -- see the call site in the download loop
-# for how that answer is used.
+# commit, or something else?"
+#
+# Crucially, when the last commit on `brand` was NOT the sync bot (either a
+# legitimate maintainer brand update or an unauthorized direct edit), this
+# script PRESERVES the registry file rather than auto-overwriting it with
+# what may be an un-cleaned legacy root logo.png upstream (which previously
+# clobbered 4 maintainer-authored logos in PR #75). Acknowledged brand-owned
+# slugs live in `.github/sync-brand-canonical.txt`; unacknowledged ones still
+# fire/update the `logo-divergence-suspicious` tripwire issue for review.
 #
 # Honesty limits (do not oversell this in any summary or doc):
 #   - Requires `gh` + `jq` + running inside GitHub Actions (GITHUB_REPOSITORY
 #     set). Outside that (e.g. a contributor's local machine), the function
 #     returns nothing and the caller treats that as "cannot determine" --
-#     NOT as suspicious. A false "looks fine" from an unrunnable check is an
-#     acceptable failure mode here; a false "suspicious" alarm from a lookup
-#     gap is not.
+#     NOT as suspicious.
 #   - It reads commit AUTHOR NAME and MESSAGE via the GitHub API. Neither is
 #     cryptographically verified today -- this repo does not require signed
 #     commits (see .github/SECURITY-CONTROLS.md) -- so a determined attacker
 #     with write access could set `git config user.name`/message to imitate
-#     the bot and defeat this specific check. It raises the bar (the
-#     attacker must now also forge history convincingly) rather than closing
-#     the gap outright. The upstream-comparison half of the tripwire is the
-#     part that cannot be silenced by compromising only this repo.
+#     the bot and defeat this specific check.
 #
 # Prints "author|subject" (subject truncated to its first line) on success;
 # prints nothing on any failure or when the check cannot be performed.
@@ -124,7 +172,7 @@ if [[ -z "$repos" ]]; then
 fi
 
 # Overflow warning: if we hit the cap exactly, we may be truncating. Log
-# loudly to stderr so a daily sync run page makes the warning visible.
+# loudly to stderr so a weekly sync run page makes the warning visible.
 repo_count=$(echo "$repos" | grep -c '^' || true)
 if [[ "$repo_count" -ge "$GH_REPO_LIMIT" ]]; then
   echo "WARNING: gh repo list returned $repo_count repos — equal to --limit $GH_REPO_LIMIT cap." >&2
@@ -133,6 +181,7 @@ fi
 
 while IFS= read -r repo; do
   [[ -z "$repo" ]] && continue
+  slug=$(resolve_slug_name "$repo")
   # Try known logo paths in priority order
   logo_found=false
   network_error=false
@@ -159,14 +208,18 @@ while IFS= read -r repo; do
       # Normalize target extension
       ext="${candidate##*.}"
       target_name="readme.$ext"
-      target_dir="$LOGOS_DIR/$repo"
+      target_dir="$LOGOS_DIR/$slug"
       target_path="$target_dir/$target_name"
 
       if $DRY_RUN; then
         if [[ -f "$target_path" ]]; then
-          echo "  ~ $repo/$target_name (would check for changes)"
+          if is_brand_canonical "$slug"; then
+            echo "  = $slug/$target_name (brand-canonical — would preserve)"
+          else
+            echo "  ~ $slug/$target_name (would check for changes)"
+          fi
         else
-          echo "  + $repo/$target_name (would download)"
+          echo "  + $slug/$target_name (would download)"
         fi
         logo_found=true
         break
@@ -199,18 +252,19 @@ while IFS= read -r repo; do
         old_hash=$(hash_file "$target_path")
         new_hash=$(hash_file "$tmp")
         if [[ "$old_hash" == "$new_hash" ]]; then
-          rm "$tmp"
+          rm -f "$tmp"
           UNCHANGED=$((UNCHANGED + 1))
+        elif is_brand_canonical "$slug"; then
+          rm -f "$tmp"
+          echo "  = $slug/$target_name (preserved — listed in $CANONICAL_ALLOWLIST)"
+          PROTECTED=$((PROTECTED + 1))
         else
           # Divergence: the registry's copy differs from the fresh upstream
-          # download. Normally this just means upstream changed its logo
-          # since the last sync -- but it is ALSO the exact signature of a
-          # direct tamper on THIS repo (swap the file, regenerate
-          # manifest.json so `brand verify` stays green). Distinguish as
-          # best the data allows: was the most recent commit to touch this
-          # file on the default branch the sync bot's own commit? See
-          # last_commit_info_for_path()'s doc comment above for exactly
-          # what this can and cannot prove.
+          # download, and the slug is not listed in sync-brand-canonical.txt.
+          # Check whether the last commit touching this path in brand was the
+          # sync bot itself. If NOT, preserve the registry copy rather than
+          # clobbering a direct commit in brand, and record the divergence for
+          # human review via the `logo-divergence-suspicious` tripwire issue.
           commit_info=$(last_commit_info_for_path "$target_path")
           is_suspicious=false
           last_author=""
@@ -222,23 +276,22 @@ while IFS= read -r repo; do
               is_suspicious=true
             fi
           fi
-          # commit_info empty => lookup unavailable (no gh/jq/GITHUB_REPOSITORY,
-          # or a transient API error) -- treated as "cannot determine", not
-          # flagged. See last_commit_info_for_path()'s honesty-limits comment.
 
-          mv "$tmp" "$target_path"
           if $is_suspicious; then
-            echo "  ~ $repo/$target_name (updated) [SUSPICIOUS: last registry change was not the sync bot -- author='$last_author' message='$last_subject']"
-            SUSPICIOUS_LIST+=("$repo/$target_name -- last changed by \"$last_author\": \"$last_subject\"")
+            rm -f "$tmp"
+            echo "  ! $slug/$target_name (preserved) [SUSPICIOUS: registry differs from upstream and last registry change was not the sync bot -- author='$last_author' message='$last_subject']"
+            SUSPICIOUS_LIST+=("$slug/$target_name -- last changed by \"$last_author\": \"$last_subject\"")
             SUSPICIOUS=$((SUSPICIOUS + 1))
+            PROTECTED=$((PROTECTED + 1))
           else
-            echo "  ~ $repo/$target_name (updated)"
+            mv "$tmp" "$target_path"
+            echo "  ~ $slug/$target_name (updated)"
+            CHANGED=$((CHANGED + 1))
           fi
-          CHANGED=$((CHANGED + 1))
         fi
       else
         mv "$tmp" "$target_path"
-        echo "  + $repo/$target_name (new)"
+        echo "  + $slug/$target_name (new)"
         ADDED=$((ADDED + 1))
       fi
 
@@ -260,6 +313,7 @@ echo "Sync complete:"
 echo "  New:            $ADDED"
 echo "  Updated:        $CHANGED"
 echo "  Unchanged:      $UNCHANGED"
+echo "  Preserved:      $PROTECTED"
 echo "  No logo:        $SKIPPED"
 echo "  Rejected:       $REJECTED"
 echo "  Network errors: $NETWORK_ERRORS"
@@ -283,6 +337,7 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "added=$ADDED"
     echo "changed_count=$CHANGED"
     echo "unchanged=$UNCHANGED"
+    echo "protected=$PROTECTED"
     echo "skipped=$SKIPPED"
     echo "rejected=$REJECTED"
     echo "network_errors=$NETWORK_ERRORS"
