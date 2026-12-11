@@ -72,137 +72,42 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 4,
+      "added": 0,
       "assigned": 0,
-      "changed": 52,
+      "changed": 19,
       "moved": 0,
-      "parts": 8,
-      "removed": 1,
+      "parts": 2,
+      "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "door",
-        "sentence": "CI's push trigger now also names `.github/sync-brand-canonical.txt`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "CI now also runs tests/scripts.test.ts.",
-        "subjects": [
-          ".github/workflows/ci.yml",
-          "tests/scripts.test.ts"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "Deploy site to GitHub Pages's pull request trigger now also names `.github/audit-allowlist.json` and `scripts/check-audit-allowlist.mjs`.",
-        "subjects": [
-          ".github/workflows/pages.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "And 3 more changes to doors.",
-        "subjects": []
-      },
-      {
         "kind": "landing",
-        "sentence": "site/audit-report.json is now written by .github/workflows/pages.yml.",
+        "sentence": "logos/ is now also read by site/src/content/docs/handbook/reference.md.",
         "subjects": [
-          "site/audit-report.json",
-          ".github/workflows/pages.yml"
+          "logos/",
+          "site/src/content/docs/handbook/reference.md"
         ]
-      },
-      {
-        "kind": "landing",
-        "sentence": ".github/audit-allowlist.json is now also read by .github/workflows/pages.yml.",
-        "subjects": [
-          ".github/audit-allowlist.json",
-          ".github/workflows/pages.yml"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": ".github/sync-brand-canonical.txt is now read by scripts/sync-org-logos.sh.",
-        "subjects": [
-          ".github/sync-brand-canonical.txt",
-          "scripts/sync-org-logos.sh"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "And 5 more new writers and readers of places.",
-        "subjects": []
       },
       {
         "kind": "counts",
-        "sentence": "4 files added, 1 removed and 52 changed content, across 8 parts.",
+        "sentence": "19 files changed content, across 2 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "32037ab45427e98a65c6cb0b354ae6f9e3041c60",
-      "generatedAt": "2026-12-08T20:07:20.527Z"
+      "commit": "a0876d19c0fa3f322a98b88b5e664717bae5394e",
+      "generatedAt": "2026-12-11T07:09:44.866Z"
     },
     "unchanged": false
   },
-  "changesTogether": [
-    {
-      "a": "src/commands/migrate.ts",
-      "b": "tests/add-gallery.test.ts",
-      "either": 6,
-      "partLabels": [
-        "src",
-        "tests"
-      ],
-      "parts": [
-        "src",
-        "tests"
-      ],
-      "relation": "b-imports-a",
-      "shared": 4
-    },
-    {
-      "a": "src/utils/marker-parser.ts",
-      "b": "src/utils/readme-parser.ts",
-      "either": 7,
-      "partLabels": [
-        "src",
-        "src"
-      ],
-      "parts": [
-        "src",
-        "src"
-      ],
-      "relation": "inside",
-      "shared": 4
-    },
-    {
-      "a": "tests/marker-parser.test.ts",
-      "b": "tests/readme-parser.test.ts",
-      "either": 7,
-      "partLabels": [
-        "tests",
-        "tests"
-      ],
-      "parts": [
-        "tests",
-        "tests"
-      ],
-      "relation": "inside",
-      "shared": 4
-    }
-  ],
+  "changesTogether": [],
   "changesTogetherNote": [
-    "4 files changed together with their own tests, as expected.",
-    "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
+    "2 files changed together with their own tests, as expected.",
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
-  "changesTogetherWithTests": 4,
-  "commit": "a0876d19c0fa3f322a98b88b5e664717bae5394e",
+  "changesTogetherWithTests": 2,
+  "commit": "8322d023e4ce8d6131dbcf2b1841913c301bbb49",
   "defaultBranch": "main",
   "derived": "11 parts, mostly images (282 files) and Markdown (61); code in TypeScript (43), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
   "doors": [
@@ -528,7 +433,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-11T07:09:44.866Z",
+  "generatedAt": "2026-12-11T07:24:13.337Z",
   "limits": [
     "6 reads use paths built at run time and are not named here.",
     "1 write goes to places this repository does not track, so it is not listed as generated.",

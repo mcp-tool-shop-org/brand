@@ -1315,11 +1315,11 @@
           "path": ".gitattributes"
         },
         {
-          "hash": "3fabb0b1a5cd2a606833c12461716052ba7925ab5b4f5205e35dd5142c55a997",
+          "hash": "9bbe8ff25c7bcbe38947d159ffe7d6d31ca18e4a3070b3fb2b8795356cb91f00",
           "path": ".gitignore"
         },
         {
-          "hash": "22d41b4def9fa61ea6d8b5d33ee3883cd3acb4095c4494db5554028c8bc1ec4b",
+          "hash": "87a9ad8168d2974e3e32893dc3acb7dc550c2072e66f35fe5bef457b972cd483",
           "path": "CHANGELOG.md"
         },
         {
@@ -1331,39 +1331,39 @@
           "path": "LICENSE"
         },
         {
-          "hash": "e932fa1b8c0146d47e4d1fb27870f1ce864692d2ee52187bd5f8944ec02197e6",
+          "hash": "1177a7dfa78c327db9e1c390b57e45fb006e249b07ca840c6f4f82e4921e10d6",
           "path": "README.es.md"
         },
         {
-          "hash": "a4ebe85780f693f71646342236d414ff5184533367482574bfed255682ac383d",
+          "hash": "ab37dbe27f61450f3baccf560a9e00998fe79fcee4f9161579abb053c0d6af6c",
           "path": "README.fr.md"
         },
         {
-          "hash": "6887639f7929ab8f1720abd5d3db726b282ea946cec45693ed94af9884cc4873",
+          "hash": "6ade8eaef63edc11dcfba423a523a958ecfb926f614c387ad0d15acd6277f2b5",
           "path": "README.hi.md"
         },
         {
-          "hash": "522f4abf47c04669af7984d50f1f6d9207d1e4e7c173ecf2c23024b266f87049",
+          "hash": "abbe43d494eb7c131c7f18a936028ccd3c1d02dff4197a630935a8c249e824f4",
           "path": "README.it.md"
         },
         {
-          "hash": "a29039bea0ee4decbf51766cc2edb50f36dd22713e7761b0d4f2accdd3f7c93e",
+          "hash": "1a837bddedc94174698c11d1cf066e2f15c7c02c9488e7e457f6f366540681f0",
           "path": "README.ja.md"
         },
         {
-          "hash": "ccdca54e444ebfd036c49bff26f7ae10e7e67aefaca7946cf5fd66e42a73dfee",
+          "hash": "b54d8f28ef142e0899389d82496bfe70c1967460d2c8c8c1bba94df26e9ddbb1",
           "path": "README.md"
         },
         {
-          "hash": "f13153fb02de425677174ecee3cce33cb56ecb00367fa2fa393bb4a03937ce68",
+          "hash": "61a73bb3d5d6798958ec889bc0b53cde45a973b2d7c004db3d76919138e58e28",
           "path": "README.pt-BR.md"
         },
         {
-          "hash": "792229491c12635c4d13c667b7fac212c7cbe3b51feade1878598c6ebd295bf8",
+          "hash": "4169a6b52d085b8be746dded301007a100753c6911cf6c8c67c1b9b044860ff7",
           "path": "README.zh.md"
         },
         {
-          "hash": "e9929b7c0c77f8abda7450867d51e308dbe828b551c00b0d17cdd6e91e8bec6a",
+          "hash": "0a1c7b5218dc491f953282f78c33a7746c38d916febd9d5bf80bcc1534656ddf",
           "path": "SCORECARD.md"
         },
         {
@@ -1371,7 +1371,7 @@
           "path": "SECURITY.md"
         },
         {
-          "hash": "87953438cc34d672d8885c026564dda9485f32838d8cc752e330c7e1cfdfc2b7",
+          "hash": "a78abfeefd20bfc4a79ca84566ed9daf38f73f16e03003b1e066dcc7b3bb9869",
           "path": "SHIP_GATE.md"
         },
         {
@@ -1383,11 +1383,11 @@
           "path": "manifest.json"
         },
         {
-          "hash": "4739645422a1dd7af2692b96af703bea57fbe45bf53d14f30fe6f1da64a1e252",
+          "hash": "eb635785772ba09aca95dc2bdf132456dbce8125bfe7fdbb818379f8ddd87436",
           "path": "package-lock.json"
         },
         {
-          "hash": "bfc8c807fc53c1895654b6e9e5efc2c94d02677678195245c956e070983db696",
+          "hash": "b37c854117db4aa7475126ce940c1fe5cc8de58edeadb6b620473e6238870b22",
           "path": "package.json"
         },
         {
@@ -1645,19 +1645,19 @@
           "path": "site/src/content.config.ts"
         },
         {
-          "hash": "f9d2243c791760b8045b193d0b44415f58cb4714c1b3ec4a105dc922d545a197",
+          "hash": "5233805aec8e9ee0c072733bc07ead4e0e814799ac77da97fa0fdf62054840bb",
           "path": "site/src/content/docs/handbook/beginners.md"
         },
         {
-          "hash": "a46d74676f8c4b9c0f5119f3dcc1cae8da85128b6870b9d389ad3cae46ba025f",
+          "hash": "07b2fec9e25c99f86c801e05b9011cf06dc527e2a36c74d86047c2c9f9272eac",
           "path": "site/src/content/docs/handbook/getting-started.md"
         },
         {
-          "hash": "2ddeae4ec30a1cfef96bdeda74a6d5ccc07d6a8cd1d36090fc0c782a1b07f63b",
+          "hash": "0c225474f51da445efa9891c1a0899d2f0d83ade10b8119bb41d6034a6620194",
           "path": "site/src/content/docs/handbook/index.md"
         },
         {
-          "hash": "53d4f4f5d6baf4ae9217910b9b0a33d0f00d8905da1b3b43d4c679753f210ad0",
+          "hash": "c2ecb8bbdc5d6260cfd1ea5e237d885da2836ba6b1fc4bfe9250573f3801945c",
           "path": "site/src/content/docs/handbook/reference.md"
         },
         {
@@ -1823,7 +1823,7 @@
           "path": "site/src/pages/index.astro"
         },
         {
-          "hash": "ff2c91de4c25b78e7b147ad5db7491f7a2e178a5c1f6e15ae22cfa67246d2685",
+          "hash": "d98f4134de8d74a3fc2ed7ee0542864a97af46514e7af1cf24aaa0ca8fb12e63",
           "importNames": [
             {
               "form": "import",
@@ -6051,7 +6051,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "a0876d19c0fa3f322a98b88b5e664717bae5394e",
+    "commit": "8322d023e4ce8d6131dbcf2b1841913c301bbb49",
     "tracked": 422
   },
   "landings": [
@@ -6181,6 +6181,11 @@
           "by": "site/integrations/model-passthrough.mjs",
           "call": "readdirSync",
           "confidence": "ast"
+        },
+        {
+          "by": "site/src/content/docs/handbook/reference.md",
+          "call": "<",
+          "confidence": "text"
         },
         {
           "by": "src/cli.ts",
@@ -9422,7 +9427,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "1.1.2"
+      "version": "1.1.3"
     },
     {
       "name": "site",
@@ -9607,7 +9612,7 @@
       "name": "@mcptoolshop/brand",
       "purl": "pkg:npm/%40mcptoolshop/brand",
       "repository": "https://github.com/mcp-tool-shop-org/brand",
-      "version": "1.1.2"
+      "version": "1.1.3"
     }
   ],
   "submodules": [],

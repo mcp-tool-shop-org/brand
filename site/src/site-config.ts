@@ -68,7 +68,7 @@ const SiteConfigSchema = z.object({
 
 const rawConfig: SiteConfig = {
   title: 'Brand',
-  description: 'Centralized brand asset management — migration, audit, and integrity verification for GitHub orgs',
+  description: 'Centralized brand asset management — migration, audit, org reconciliation, and integrity verification for GitHub orgs',
   logoBadge: 'B',
   brandName: 'Brand',
   repoUrl: 'https://github.com/mcp-tool-shop-org/brand',
@@ -113,6 +113,7 @@ const rawConfig: SiteConfig = {
       cards: [
         { title: 'Verify integrity', code: '# Check all logos against manifest hashes\nbrand verify\n\n# CI mode — fail if manifest is stale\nbrand manifest --check' },
         { title: 'Reconcile with the org', code: '# Audit a whole org without cloning it\nbrand audit --remote --org my-org\n\n# Reports renamed, archived and orphaned slugs.\n# Nothing is ever deleted for you.' },
+        { title: 'Galleries & 3D channels', code: '# Sync a gallery block into a consuming README\nbrand add-gallery my-tool ./turnarounds\nbrand sync --slug my-tool --repos ../clones\n\n# Host a 3D model + verified evidence channels\nbrand add-model my-tool --from ./model --yes' },
         { title: 'Inspect & remove', code: '# When did this logo change, and to what?\nbrand history my-tool\n\n# Removal is destructive, so it asks\nbrand remove old-tool --dry-run\nbrand remove old-tool --yes' },
       ],
     },

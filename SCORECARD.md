@@ -51,3 +51,11 @@
 ### Dogfood swarm (2026-07-04, v1.0.7)
 
 Full 10-phase swarm on the shipped v1.0.6 product. Stage A (bug/security) + Stage B/C/D (proactive/humanization/visual) + feature pass, each with adversarial cross-verification; **0 CRITICAL / 0 HIGH survived** (mature repo — verifiers deflated 6 over-rated severities). 25 fixes landed: manifest `assets` validation + atomic `writeManifest`, `data-src` parser anchor, dir-existence guards (audit/stats/migrate exit 2), audit read-resilience + honest inspection count, gallery HTML-escaping, CRLF-preserving sync, `stats` primary/gallery split, gitignored repo-knowledge scaffolding, sync-workflow graceful degradation, and a full doc-drift sweep (landing scorecard, Node floor, handbook link, exit-code table, `--resume` docs). Tests **205 → 237**; scorecard holds **50/50**. Tarball shape re-verified (translations ship via npm's README* force-include; `files[]` now lists them explicitly).
+
+### Carbon Deep Research Audit remediation + Full Treatment (2026-12-11, v1.1.3)
+
+Verified every finding (`AUD-01`–`AUD-07`) against live ground truth and ran all 7 Full Treatment phases:
+- **Shipcheck executed gates all green:** `audit` (25/25), `pack` Gate H (resolved `README.*.md` glob in `files[]` to explicit filenames + normalized `bin.brand` to `dist/cli.js` + added `npm run verify`), `secrets` Gate I, `manifest` Gate J, `security-docs` Gate K, `ci` Gate L (OIDC + `--provenance` + SLSA + Cosign), and `deps` Gate M (`0` high/critical across `/` and `/site`).
+- **Sync & asset recovery:** Restored 4 canonical logos clobbered by `#75`, resolved the `ScalarScope`/`scalarscope` case-only git collision, added `.github/sync-brand-canonical.txt`, and hardened `scripts/sync-org-logos.sh` + `sync.yml`.
+- **CLI & binary hardening:** `506` passing tests across `21` suites + `1,480` `fast-check` property runs per execution (`76.79%` branch coverage); zero remaining `process.exit()` calls in `src/`; `tRNS` palette-transparency gate in `CHECK-CAT`.
+- **Surfaces & catalog:** Refreshed all 7 `README.*.md` translations (TranslateGemma 27B), expanded Starlight handbook reference (covering all 10 commands including `brand add-model`), added Codecov badge, updated `repo-knowledge` DB entry, and passed identity scan (`RESULT CLEAN`) across repo tree and packed tarball. Scorecard holds **50/50**.
