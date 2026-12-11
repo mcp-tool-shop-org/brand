@@ -4,17 +4,20 @@
  * brand CLI — Centralized brand asset management.
  *
  * Commands:
- *   verify    Verify logo integrity against manifest
- *   manifest  Regenerate manifest.json
- *   audit     Scan for broken refs, badge collisions, indentation traps
- *   migrate   Rewrite README logo references to brand repo
- *   stats     Summary of the brand asset registry
- *   remove    Remove a slug's (or one gallery's) assets from the registry
- *   history   Show git history for a slug's asset(s) — added/changed/removed
+ *   verify       Verify logo integrity against manifest
+ *   manifest     Regenerate manifest.json
+ *   audit        Scan for broken refs, badge collisions, indentation traps
+ *   migrate      Rewrite README logo references to brand repo
+ *   stats        Summary of the brand asset registry
+ *   add-gallery  Register a directory of images as a named gallery collection
+ *   add-model    Install a 3D model and switchable channels with ingest gates
+ *   remove       Remove a slug's (or one gallery's) assets from the registry
+ *   sync         Regenerate a consuming repo README's gallery marker block
+ *   history      Show git history for a slug's asset(s) — added/changed/removed
  *
  * Exit codes (uniform across commands):
  *   0 — success
- *   1 — integrity mismatch / drift / audit findings
+ *   1 — integrity mismatch / drift / audit findings / confirmation refusal
  *   2 — operator error (missing file, bad flag, malformed manifest)
  *   3 — unexpected error (IO failure, network, internal bug)
  */

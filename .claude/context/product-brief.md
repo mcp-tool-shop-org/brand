@@ -2,7 +2,7 @@
 
 ## What this is
 
-Centralized brand asset management for a GitHub org. Stores canonical logos in `logos/<slug>/readme.{png,jpg}`, tracks integrity via SHA-256 manifest, provides CLI for manifest generation, integrity verification, README logo auditing, and cross-repo README migration. Sync workflow pulls logos from org repos daily; CI verifies manifest integrity on every push.
+Centralized brand asset management for a GitHub org. Stores canonical logos in `logos/<slug>/readme.<ext>`, named galleries in `logos/<slug>/<gallery>/*`, and 3D evidence channels in `logos/<slug>/model/*` (Git LFS), tracks integrity via SHA-256 manifest, and provides a 10-command CLI (`verify`, `manifest`, `audit` incl. `--remote`, `migrate`, `stats`, `add-gallery`, `add-model`, `remove`, `sync`, `history`). Weekly sync workflow pulls new/updated sync-managed logos from org repos via PR while preserving brand-canonical overrides; CI verifies manifest integrity on every push.
 
 ## Type
 

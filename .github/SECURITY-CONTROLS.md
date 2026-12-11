@@ -24,12 +24,12 @@ exactly that:
 - **Drift between `logos/` and `manifest.json`** — a logo added or removed
   without regenerating the manifest. `verify` reports it as `added`/
   `removed`/`changed`, not silently.
-- **An upstream org repo publishing a bad or unexpected image** — the daily
+- **An upstream org repo publishing a bad or unexpected image** — the weekly
   sync ([`sync.yml`](workflows/sync.yml) +
   [`scripts/sync-org-logos.sh`](../scripts/sync-org-logos.sh)) rejects
   non-images (magic-byte / MIME check), enforces a 10 MB cap and a 30s
-  timeout per download, and routes every change through a PR for human
-  review before it reaches `main`.
+  timeout per download, resolves slug directories case-insensitively, and
+  routes every change through a PR for human review before it reaches `main`.
 
 ## What it does NOT defend against
 
@@ -48,12 +48,13 @@ scenario this document exists to name plainly, because the fix is not
 
 ## Controls that would close (or narrow) that gap
 
-| Control | Status today | What it would add |
+| Control | Status today (re-measured 2026-12-11) | What it adds / would add |
 |---|---|---|
-| Required PR review | **Not enabled** — measured: 0 required reviews on the default branch | A second set of eyes on every change to `main`, including to `logos/`/`manifest.json`. Without this, a direct push (or a self-approved PR) bypasses review entirely. |
-| `enforce_admins: true` | **Not enabled** — measured: `false` | Without this, an org/repo admin (which includes anyone with direct push rights in practice) can bypass branch protection entirely, review requirements included. This is usually the actual gap, not the review rule itself. |
-| Required signed commits | **Not enabled** — measured: 0 signed commits in history | Git commit `author`/`committer` fields are self-reported strings, not verified today. Anyone with write access can `git config user.name "github-actions[bot]"` and the commit looks identical to a real bot commit in `git log`, `gh api .../commits`, and the GitHub UI's non-verified view. Signed + verified commits (GPG/SSH, with "Require signed commits" enabled) would make that forgery cryptographically detectable. |
-| Sync tripwire (this change) | **Enabled** — [`scripts/sync-org-logos.sh`](../scripts/sync-org-logos.sh) `last_commit_info_for_path()` + `.github/workflows/sync.yml` step `Open issue on suspicious logo divergence` | See below — an independent witness, not a replacement for the controls above. |
+| Required status checks on `main` | **Enabled** — `integrity`, `lint-test-build (22)`, `lint-test-build (24)` | Blocks unverified merges onto `main` when manifest integrity, tests, coverage, Atlas checks, or `npm audit` fail. |
+| Required PR review | **Not enabled** — measured: 0 required reviews (solo-maintainer repo; GitHub blocks self-approval) | Would require a second human reviewer on every change to `main` once a multi-maintainer team is active. |
+| `enforce_admins: true` | **Not enabled** — measured: `non_admins` | Without this, an org/repo admin can bypass branch protection rules directly. |
+| Required signed commits | **Not enabled** — measured: 0 signed commits in history | Git commit `author`/`committer` fields are self-reported strings, not verified today. Signed + verified commits (GPG/SSH) would make authorship forgery cryptographically detectable. |
+| Sync tripwire + brand-canonical preservation | **Enabled** — [`scripts/sync-org-logos.sh`](../scripts/sync-org-logos.sh), [`.github/sync-brand-canonical.txt`](sync-brand-canonical.txt), and `.github/workflows/sync.yml` | Preserves non-bot `brand` commits from stale upstream root-logo clobbering, tracks acknowledged brand-canonical slugs in `.github/sync-brand-canonical.txt`, and opens or updates a `logo-divergence-suspicious` issue whenever unacknowledged divergences change. |
 
 None of the "not enabled" rows above were turned on by this change —
 enabling branch protection settings is the Director's call, and this
@@ -62,20 +63,24 @@ shipped under. The gap is real until someone flips those settings.
 
 ### The sync tripwire, precisely
 
-The daily sync already downloads every upstream org repo's actual logo to
-compare against this registry's copy — that comparison is an **independent
-witness** a same-repo tamper cannot silence, because silencing it requires
-also compromising the ~87 upstream repos, not just this one.
+The weekly sync downloads every upstream org repo's root logo (`readme.png`,
+`readme.jpg`, `logo.png`, `logo.jpg`) to compare against this registry's copy
+— that comparison is an **independent witness** a same-repo tamper cannot
+silence, because silencing it requires also compromising the upstream repos,
+not just this one.
 
-When a registry copy differs from the freshly-downloaded upstream file, the
-sync script asks: *was the most recent commit to touch this exact file on
-the default branch the sync automation's own commit* (author
-`github-actions[bot]`, message `chore: sync org logos ...`)? If yes, the
-diff is fully explained by upstream changing again since the last sync —
-normal. If no, something other than the sync workflow put the current bytes
-into `logos/` before they were ever compared to upstream — flagged as
-suspicious in the run summary and via a labelled, deduplicated GitHub issue
-(`logo-divergence-suspicious`).
+When a registry copy differs from the freshly-downloaded upstream file:
+1. If the slug is listed in [`.github/sync-brand-canonical.txt`](sync-brand-canonical.txt)
+   (acknowledged maintainer-authored logo in `brand` superseding a legacy root
+   logo upstream), the registry copy is preserved without firing a false alarm.
+2. Otherwise, the sync script asks: *was the most recent commit to touch this
+   exact file on the default branch the sync automation's own commit* (author
+   `github-actions[bot]`, message `chore: sync org logos ...`)? If yes, the
+   diff is explained by upstream updating since the last sync and is staged for
+   the sync PR. If no, the registry copy is **preserved** (never auto-clobbered)
+   and flagged as suspicious in the run summary and via a labelled GitHub issue
+   (`logo-divergence-suspicious`, automatically updated in place + commented
+   whenever the divergent slug set changes).
 
 **Honestly stated limits, not hidden:**
 

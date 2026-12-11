@@ -106,9 +106,9 @@ jobs:
       - run: npm run build
       - name: Test (with coverage)
         id: tests
-        # Only one matrix leg pays the coverage-instrumentation cost, not all
-        # three — CI minutes matter. Node 22 is this repo's baseline version
-        # (matches the other single-Node jobs below and release.yml).
+        # Only one matrix leg pays the coverage-instrumentation cost, not both
+        # legs — CI minutes matter. Node 22 is this repo's baseline version
+        # (matches the other single-Node jobs below).
         if: matrix.node-version == 22
         run: npm run test:ci -- --reporter=default --reporter=junit --outputFile.junit=junit.xml
       # The codecov job below uploads what these two steps save; this job

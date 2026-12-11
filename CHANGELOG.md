@@ -1,5 +1,28 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed — logos & sync integrity
+
+- **Restored 4 canonical logos clobbered by auto-sync PR `#75` (`f8b208b`) and removed the `ScalarScope` / `scalarscope` case-only git tree collision.** Restored `aspire-si`, `mcp-tool-registry`, `comfy-headless`, and `motif` to their maintainer-authored `brand` commits, and dropped the duplicate lowercase `logos/scalarscope/readme.png` entry that collided with canonical `logos/ScalarScope/readme.png` on case-insensitive filesystems (Windows/macOS).
+- **Hardened `scripts/sync-org-logos.sh` and `sync.yml` (`AUD-04`).** Added case-insensitive slug directory resolution, introduced `.github/sync-brand-canonical.txt` for acknowledged `brand`-canonical overrides, stopped auto-overwriting non-bot direct commits in `brand` when upstream retains a legacy root `logo.png`, and updated `sync.yml` to edit/comment on an existing open `logo-divergence-suspicious` issue whenever the divergent slug set changes instead of muting new alerts.
+
+### Fixed — CI, LFS, and audit gates
+
+- **Cleared withdrawn `picomatch` waiver and gated `site/` dependencies (`AUD-01`).** Removed `1247710` (`GHSA-fc5q-39xc-vjpf`, withdrawn upstream 2026-11-18) from `.github/audit-allowlist.json` and wired `npm audit --prefix site --audit-level=high` through `scripts/check-audit-allowlist.mjs` in both `pages.yml` and `release.yml`.
+- **Quota-aware Git LFS checkout (`AUD-02`).** Enabled `lfs: true` selectively on the four workflow jobs that inspect `logos/*/model/*` bytes (`ci.yml` `integrity`, `pages.yml` `build`, `release.yml` `verify`, and `sync.yml` `sync`), preserving the 10 GiB/month Free LFS bandwidth quota across matrix and non-asset jobs.
+- **Documented Dependabot version-PR freeze (`AUD-03`).** Recorded the intentional `open-pull-requests-limit: 0` posture in `.github/dependabot.yml`, `SECURITY.md`, and `SHIP_GATE.md`.
+
+### Fixed — CLI uniformity & binary validation
+
+- **Subcommand exit-code, path-safety, and `--manifest` parity (`AUD-05`).** Extracted `src/utils/path-safety.ts` (`\x00-\x1f` control-byte rejection across `add-gallery`, `remove`, and `history`, plus shared `atomicWriteFile`), replaced remaining post-JSON `process.exit()` calls in `add-gallery`, `remove`, `sync`, and `migrate` with natural `process.exitCode` drain, switched `brand stats` to `readManifest()` (exiting `2` on malformed or `null` manifests), and added `--manifest <path>` to `brand add-gallery` and `brand remove`.
+- **`CHECK-CAT` `tRNS` rejection, `--!>` comment symmetry, and tooling tests (`AUD-06`).** `checkCategoricalPalette` in `src/png-palette.ts` now rejects indexed PNGs carrying a `tRNS` transparency chunk; `isImgInsideComment` in `src/utils/readme-parser.ts` recognizes `--!>` symmetrically with multi-line comment carry; added `tests/scripts.test.ts` covering `scripts/check-audit-allowlist.mjs`, `scripts/install-hooks.mjs`, and `scripts/sync-org-logos.sh` helpers.
+- **Reconciled operator documentation (`AUD-07`).** Updated sync cadence (`weekly`), exit-code table, 10-command CLI reference (including `brand add-model`), and Node 22/24 CI matrix notes across `README.md` (and translations), `SECURITY.md`, `.github/SECURITY-CONTROLS.md`, `SHIP_GATE.md`, `src/cli.ts`, and `site/`.
+
+### Added — logos
+
+- **charter-worlds** (`logos/charter-worlds/readme.png`) — canonical primary for `mcp-tool-shop-org/charter-worlds` (`#138`).
+
 ## [1.1.2] - 2026-12-08
 
 ### Security & Supply-Chain Hardening

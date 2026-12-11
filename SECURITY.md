@@ -20,7 +20,7 @@ Please do not disclose details publicly until a fix has been released or 90 days
 
 ## Incident Response
 
-If a malicious or unexpected change lands in the repo — for example, the daily auto-sync downloads a compromised logo from an upstream org repo and the resulting PR is merged before review — follow this recovery flow:
+If a malicious or unexpected change lands in the repo — for example, the weekly auto-sync downloads a compromised logo from an upstream org repo and the resulting PR is merged before review — follow this recovery flow:
 
 1. **Revert the offending merge.** From a clean clone of `main`:
 
@@ -54,10 +54,10 @@ If a malicious or unexpected change lands in the repo — for example, the daily
 This is a brand asset management tool. Its threat model covers:
 
 - **Integrity verification** — the SHA-256 manifest detects **accidental** change: an overwrite, a corrupted file, drift between disk and manifest, an upstream repo publishing a bad image. See the limit below — it does **not** stop a deliberate same-repo tamper.
-- **Supply chain** — CI verifies manifest on every push; drift fails the build; workflow `uses:` pinned to commit SHAs; `npm audit --audit-level=high` runs in CI (with a time-boxed, reviewed exception file rather than an all-or-nothing wall); Dependabot tracks both npm and github-actions ecosystems
+- **Supply chain** — CI verifies manifest on every push; drift fails the build; workflow `uses:` pinned to commit SHAs; `npm audit --audit-level=high` runs in CI across both `/` and `/site` (with a time-boxed, reviewed `.github/audit-allowlist.json` exception valve rather than an all-or-nothing wall); `.github/dependabot.yml` tracks npm (`/`, `/site`) and `github-actions` (with `open-pull-requests-limit: 0` intentionally freezing routine version-PR churn while Dependabot security alerts and CI audit gates remain active)
 - **README migration safety** — dry-run mode, multi-gate regex filtering, badge collision guards
-- **Auto-sync hardening** — `scripts/sync-org-logos.sh` enforces size cap (10 MB), timeout (30 s), and magic-byte MIME check on every downloaded asset; non-images are rejected
-- **Divergence tripwire** — the daily sync compares each registry logo against its upstream repo. A registry copy that differs from upstream *without* an upstream change is reported (labelled issue + step summary), never silently overwritten. Because the comparison source is the org's repos, an attacker holding write access to **this** repo alone cannot suppress the signal.
+- **Auto-sync hardening** — `scripts/sync-org-logos.sh` enforces size cap (10 MB), timeout (30 s), case-insensitive slug resolution, and magic-byte MIME check on every downloaded asset; non-images are rejected
+- **Divergence tripwire** — the weekly sync compares each registry logo against its upstream repo. Acknowledged brand-canonical overrides live in `.github/sync-brand-canonical.txt`; any unacknowledged registry copy that differs from upstream *without* being authored by the sync bot is preserved (never auto-clobbered) and reported/updated via a labelled `logo-divergence-suspicious` issue + step summary. Because the comparison source is the org's repos, an attacker holding write access to **this** repo alone cannot suppress the signal.
 
 ### The limit of the manifest — read this before trusting it
 

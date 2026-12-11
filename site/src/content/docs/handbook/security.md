@@ -16,7 +16,7 @@ That reliably catches:
 - **Accidental overwrite** — someone replaces a logo without realising it
 - **Corruption** — a truncated or mangled file, a bad copy, a partial upload
 - **Drift** — disk and manifest disagreeing after a half-finished change
-- **A bad upstream image** — the daily sync pulls a corrupted or wrong-content logo from a source repo
+- **A bad upstream image** — the weekly sync pulls a corrupted or wrong-content logo from a source repo
 
 These are the everyday failures, and they are the ones that actually happen. The manifest handles them well.
 
@@ -36,9 +36,9 @@ So the honest statement of the threat model is:
 
 ### The divergence tripwire
 
-The daily sync workflow downloads every upstream repo's logo in order to compare it with the registry. That makes it an **independent witness**.
+The weekly sync workflow downloads every upstream repo's root logo in order to compare it with the registry. That makes it an **independent witness**.
 
-If a registry logo differs from its upstream source, the sync asks whether the last commit to touch that file was its own. A mismatch is reported — a labelled, deduplicated GitHub issue plus a line in the run summary — and is never silently overwritten and never auto-reverted, because destroying the evidence would defeat the purpose.
+Acknowledged brand-canonical overrides live in `.github/sync-brand-canonical.txt`. For any unlisted slug whose registry logo differs from its upstream source, the sync asks whether the last commit to touch that file was its own. A non-bot mismatch is preserved (never auto-clobbered) and reported — via an open, updated `logo-divergence-suspicious` GitHub issue plus a line in the run summary — because destroying or muting the evidence would defeat the purpose.
 
 The property that matters: the comparison source is the org's repos, not this one. **Someone holding write access to this repository alone cannot suppress the signal.** Silencing it means compromising the upstream repos too.
 

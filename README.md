@@ -35,7 +35,11 @@ logos/
     gallery/          # optional — a named collection of N extra showcase images
       side.png
       back.png
-manifest.json     # SHA-256 integrity hashes for every asset, tagged role: primary | gallery
+    model/            # optional — 3D model + switchable evidence channels (Git LFS)
+      asset.glb
+      ch_flat.webp
+      view.json
+manifest.json     # SHA-256 integrity hashes for every asset, tagged by role
 docs/
   handbook.md     # Lessons learned from migrating 100+ repos
 ```
@@ -88,6 +92,10 @@ brand migrate --repos /path/to/clones
 brand add-gallery <slug> /path/to/turnarounds --dry-run
 brand add-gallery <slug> /path/to/turnarounds
 
+# Install a 3D model and its switchable channels for a slug (runs CHECK-CAT)
+brand add-model <slug> --from /path/to/model-dir --dry-run
+brand add-model <slug> --from /path/to/model-dir --yes
+
 # Sync a consuming repo's README gallery block from the manifest
 brand sync --slug <slug> --repos /path/to/clones --check
 brand sync --slug <slug> --repos /path/to/clones
@@ -95,7 +103,7 @@ brand sync --slug <slug> --repos /path/to/clones
 
 ## Auto-Sync
 
-A daily GitHub Action (`sync.yml`) scans every repo in the org for logos, downloads new or changed assets, regenerates the manifest, and opens a PR. You can also trigger it manually via `workflow_dispatch`.
+A weekly GitHub Action (`sync.yml`, Mondays at 06:00 UTC) scans every repo in the org for logos, downloads new or updated sync-managed assets (preserving brand-canonical overrides listed in `.github/sync-brand-canonical.txt`), regenerates the manifest, and opens or updates a PR. You can also trigger it manually via `workflow_dispatch`.
 
 The sync script lives at `scripts/sync-org-logos.sh` and can be run locally:
 
@@ -112,16 +120,16 @@ The sync script lives at `scripts/sync-org-logos.sh` and can be run locally:
 The sync workflow opens a PR, so it needs permission to do that. Pick one of these in repo Settings:
 
 1. **Enable Actions PR creation.** Settings -> Actions -> General -> "Allow GitHub Actions to create and approve pull requests" -> ON. Simplest path; no extra secrets to manage. ([GitHub docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#preventing-github-actions-from-creating-or-approving-pull-requests))
-2. **Provide a `SYNC_PAT` repository secret.** Personal access token with `contents:write` + `pull-requests:write` scopes. This path also triggers downstream CI on the auto-PR (the default `GITHUB_TOKEN` does not).
+2. **Provide a `SYNC_PAT` repository secret.** Personal access token with `contents:write`, `pull-requests:write`, and `issues:write` scopes. This path also triggers downstream CI on the auto-PR (the default `GITHUB_TOKEN` does not).
 
-Without one of these the daily workflow fails every morning at `gh pr create` with a permissions error.
+Without one of these the weekly workflow cannot open a PR at `gh pr create` due to a permissions error.
 
 ### Troubleshooting
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `gh pr create` 403 | Neither setup option above is configured | Pick option 1 or 2 above |
-| Daily workflow opens no PR, nothing changes | All org repos either have no logo, or the logos already match | Expected — no-op runs are healthy |
+| Weekly workflow opens no PR, nothing changes | All org repos either have no logo, or the logos already match | Expected — no-op runs are healthy |
 | Manifest verify failed | Logos downloaded but manifest hash mismatch | A `sync-failure` issue is auto-created; re-run `brand manifest && brand verify` locally |
 | A sync PR introduces a bad logo | Upstream repo published a corrupted or wrong-content image | Revert the merge: `git revert <merge-sha> && brand manifest && git commit --amend --no-edit && git push`. See [SECURITY.md](SECURITY.md#incident-response) |
 
@@ -182,15 +190,15 @@ hashes it writes would describe bytes the commit doesn't contain. `git commit
 
 | Aspect | Detail |
 |--------|--------|
-| **Data touched** | Logo and gallery image files in `logos/` (read), `manifest.json` (read/write), README files (read/write during migration and sync — `sync` only ever rewrites content between `brand:gallery:start`/`end` markers) |
-| **Data NOT touched** | No telemetry, no analytics, no code execution from logo/gallery files |
-| **Permissions** | Read: logo/gallery files, manifest, READMEs. Write: manifest.json, READMEs (migrate/sync only), and `logos/<slug>/` (`remove` only, which requires `--yes`) |
-| **Network** | None by default. `brand audit --remote` is the single exception and is strictly opt-in — without that flag, no network call is made. `sync`, `verify`, `manifest`, `stats`, `migrate`, `add-gallery`, `remove`, and `history` are all fully offline. |
+| **Data touched** | Logo, gallery, and 3D model files in `logos/` (read/write via `add-gallery`, `add-model`, `remove`), `manifest.json` (read/write), README files (read/write during migration and sync — `sync` only ever rewrites content between `brand:gallery:start`/`end` markers) |
+| **Data NOT touched** | No telemetry, no analytics, no code execution from logo/gallery/model files |
+| **Permissions** | Read: logo/gallery/model files, manifest, READMEs. Write: `manifest.json`, READMEs (migrate/sync only), and `logos/<slug>/` (`add-gallery`, `add-model --yes`, and `remove --yes`) |
+| **Network** | None by default. `brand audit --remote` is the single exception and is strictly opt-in — without that flag, no network call is made. `sync`, `verify`, `manifest`, `stats`, `migrate`, `add-gallery`, `add-model`, `remove`, and `history` are all fully offline. |
 | **Telemetry** | None collected or sent |
 
-Every logo is tracked by SHA-256 hash in `manifest.json`. CI runs `brand manifest --check` on every push that touches `logos/` or `manifest.json`. Only image files (`.png`, `.jpg`, `.jpeg`, `.svg`, `.webp`) are tracked; non-image files under `logos/` are ignored.
+Every logo is tracked by SHA-256 hash in `manifest.json`. CI runs `brand manifest --check` on every push that touches `logos/` or `manifest.json`. Only image files (`.png`, `.jpg`, `.jpeg`, `.svg`, `.webp`) and reserved `model/` assets (`.glb`, `.png`, `.webp`, `.json`) are tracked; other files under `logos/` are ignored.
 
-**What the hash does and does not prove.** A mismatch catches an accidental overwrite, a corrupted file, or drift between disk and manifest — the everyday failures. It does **not** stop a deliberate tamper: anyone with write access can swap a logo, run `brand manifest`, and commit both, after which `verify` passes. The hash proves the tree is internally consistent, not that its contents were approved. What actually closes that gap is repository controls plus the daily sync's divergence tripwire, which cross-checks every registry logo against its upstream repo — see [SECURITY.md](SECURITY.md#the-limit-of-the-manifest--read-this-before-trusting-it) and [`.github/SECURITY-CONTROLS.md`](.github/SECURITY-CONTROLS.md).
+**What the hash does and does not prove.** A mismatch catches an accidental overwrite, a corrupted file, or drift between disk and manifest — the everyday failures. It does **not** stop a deliberate tamper: anyone with write access can swap a logo, run `brand manifest`, and commit both, after which `verify` passes. The hash proves the tree is internally consistent, not that its contents were approved. What actually closes that gap is repository controls plus the weekly sync's divergence tripwire, which cross-checks every registry logo against its upstream repo — see [SECURITY.md](SECURITY.md#the-limit-of-the-manifest--read-this-before-trusting-it) and [`.github/SECURITY-CONTROLS.md`](.github/SECURITY-CONTROLS.md).
 
 Vulnerability reports go to GitHub's [private advisory channel](https://github.com/mcp-tool-shop-org/brand/security/advisories/new). See [SECURITY.md](SECURITY.md) for the full policy and [docs/handbook.md](docs/handbook.md) for the migration handbook.
 
@@ -205,7 +213,7 @@ Vulnerability reports go to GitHub's [private advisory channel](https://github.c
 | E. Identity (soft) | 10 |
 | **Overall** | **50/50** |
 
-Every D line is green — Node 20/22/24 matrix, SHA-pinned actions, `npm audit` step, Dependabot, tarball contents, and full tag/release/npm parity (resolved 2026-07-01 — v1.0.2/v1.0.3 never reached npm; retroactively tagged for git/CHANGELOG parity).
+Every D line is green — Node 22/24 CI matrix (`engines.node >= 20`), SHA-pinned actions, `npm audit` gates across `/` and `/site`, Dependabot configuration, 500+ deterministic tests plus `fast-check` property fuzzing, tarball contents, and full tag/release/npm parity (resolved 2026-07-01 — v1.0.2/v1.0.3 never reached npm; retroactively tagged for git/CHANGELOG parity).
 
 > Full audit: [SHIP_GATE.md](SHIP_GATE.md) · [SCORECARD.md](SCORECARD.md)
 
