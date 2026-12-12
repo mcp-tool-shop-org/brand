@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generated": "2026-12-11T06:49:07.772Z",
+  "generated": "2026-12-12T23:47:35.021Z",
   "algorithm": "sha256",
   "assets": {
     "logos/Attestia-Desktop/readme.png": {
@@ -420,6 +420,12 @@
     "logos/cognate/readme.png": {
       "hash": "sha256:dd7af14f57841c1dbd21700ddee8f7dbe8f712bc65bd344810d85c7e6e09e302",
       "size": 866154,
+      "format": "png",
+      "role": "primary"
+    },
+    "logos/colab-compute/readme.png": {
+      "hash": "sha256:fb392433390436003af6257555d98809f85bc95a569d5ebce82e2cece26da80e",
+      "size": 791715,
       "format": "png",
       "role": "primary"
     },

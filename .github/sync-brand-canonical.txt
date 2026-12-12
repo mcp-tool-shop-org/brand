@@ -16,6 +16,7 @@
 
 ScalarScope
 aspire-si
+colab-compute
 comfy-headless
 mcp-tool-registry
 motif
