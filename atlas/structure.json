@@ -83,7 +83,7 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "8c0d8f807cc87644b64960cff0838585067ddd7520c27ea7c370c6bc027606a2",
+          "hash": "e0fba933d452bba3af629770825aaa5f300a8557033a2c3ba035c18ade5da151",
           "path": ".github/sync-brand-canonical.txt"
         },
         {
@@ -476,6 +476,10 @@
           "path": "logos/cognate/readme.png"
         },
         {
+          "hash": "fb392433390436003af6257555d98809f85bc95a569d5ebce82e2cece26da80e",
+          "path": "logos/colab-compute/readme.png"
+        },
+        {
           "hash": "f5efbc457049bd00a895e12ec70de0c793a488a18b1cd978c607de11d761d1a4",
           "path": "logos/colab-runner/readme.png"
         },
@@ -562,6 +566,10 @@
         {
           "hash": "7d2a25d78b944079a478471e20b6d5165d5cba30d8c1e4accef0d97af573da90",
           "path": "logos/dev-op-typer/readme.png"
+        },
+        {
+          "hash": "1773b8dde82b6beddcda7897a8f1c60a839bb9da05b9147ebb6dc82eb166966b",
+          "path": "logos/dogfood-jazz-sessions/readme.png"
         },
         {
           "hash": "1f8a0b06ec2abd53cc7567ea128ad2ae622fb7d1731163503384d702dcc58009",
@@ -1379,7 +1387,7 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "2804b4f082896dadd65f6dc7763988c67c90efe3f3f03848ec9eda3fdeebf1c6",
+          "hash": "f104fb67a2447386d9cfe225fb18af3c6938c0163ddc9f95e9091b17d02a3d3f",
           "path": "manifest.json"
         },
         {
@@ -6049,10 +6057,10 @@
       "to": "src"
     }
   ],
-  "engine": "1.28.0",
+  "engine": "1.29.0",
   "generatedFrom": {
-    "commit": "8322d023e4ce8d6131dbcf2b1841913c301bbb49",
-    "tracked": 422
+    "commit": "dd9f2a96264905bd65dd496b628c3c9eb5df7205",
+    "tracked": 424
   },
   "landings": [
     {
@@ -7060,6 +7068,17 @@
           "confidence": "config"
         }
       ],
+      "target": "logos/colab-compute/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
       "target": "logos/colab-runner/readme.png",
       "writers": []
     },
@@ -7292,6 +7311,17 @@
         }
       ],
       "target": "logos/dev-op-typer/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "logos/dogfood-jazz-sessions/readme.png",
       "writers": []
     },
     {

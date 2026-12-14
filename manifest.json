@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generated": "2026-12-12T23:47:35.021Z",
+  "generated": "2026-12-14T18:56:20.065Z",
   "algorithm": "sha256",
   "assets": {
     "logos/Attestia-Desktop/readme.png": {
@@ -567,6 +567,12 @@
     "logos/dev-op-typer/readme.png": {
       "hash": "sha256:7d2a25d78b944079a478471e20b6d5165d5cba30d8c1e4accef0d97af573da90",
       "size": 1714831,
+      "format": "png",
+      "role": "primary"
+    },
+    "logos/dogfood-jazz-sessions/readme.png": {
+      "hash": "sha256:1773b8dde82b6beddcda7897a8f1c60a839bb9da05b9147ebb6dc82eb166966b",
+      "size": 686803,
       "format": "png",
       "role": "primary"
     },
