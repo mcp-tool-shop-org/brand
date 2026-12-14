@@ -1,15 +1,16 @@
 # brand: how it works
 
-Mapped at 2026-12-11 from commit 8322d02 by Atlas 1.28.0.
+Mapped at 2026-12-14 from commit dd9f2a9 by Atlas 1.29.0.
 
 ## What this is
 
-11 parts, mostly images (282 files) and Markdown (61); code in TypeScript (43), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.
+11 parts, mostly images (284 files) and Markdown (61); code in TypeScript (43), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.
 
-## What changed since 2026-12-11 (a0876d1)
+## What changed since 2026-12-11 (8322d02)
 
-- logos/ is now also read by site/src/content/docs/handbook/reference.md.
-- 19 files changed content, across 2 parts.
+- logos/colab-compute/readme.png is now read by manifest.json.
+- logos/dogfood-jazz-sessions/readme.png is now read by manifest.json.
+- 2 files added and 2 changed content, across 3 parts.
 
 ## What comes in
 
