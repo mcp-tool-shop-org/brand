@@ -83,7 +83,7 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "e0fba933d452bba3af629770825aaa5f300a8557033a2c3ba035c18ade5da151",
+          "hash": "e4be9eeeaff04d8001bb5f77b90cedecf4995f801664ea4601cbdac914081f6f",
           "path": ".github/sync-brand-canonical.txt"
         },
         {
@@ -574,6 +574,10 @@
         {
           "hash": "1f8a0b06ec2abd53cc7567ea128ad2ae622fb7d1731163503384d702dcc58009",
           "path": "logos/dogfood-labs/readme.png"
+        },
+        {
+          "hash": "2315b88a019d404f5c52133f11b28ad314540384aa8381a19ffdb152f5c2c00f",
+          "path": "logos/dogfood-vocals/readme.png"
         },
         {
           "hash": "4eb9b1fb372ef22d9af449fb6ae6d49b2263e38e6b64ed7042d39a9e59333417",
@@ -1387,7 +1391,7 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "f104fb67a2447386d9cfe225fb18af3c6938c0163ddc9f95e9091b17d02a3d3f",
+          "hash": "49a50b2ced750ca2241a452cc889f47bd557969dfa75cba1736d5121ab415003",
           "path": "manifest.json"
         },
         {
@@ -6057,10 +6061,10 @@
       "to": "src"
     }
   ],
-  "engine": "1.29.0",
+  "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "dd9f2a96264905bd65dd496b628c3c9eb5df7205",
-    "tracked": 424
+    "commit": "26d8047ace9b110453a24f773a1f30d409da08ee",
+    "tracked": 425
   },
   "landings": [
     {
@@ -7333,6 +7337,17 @@
         }
       ],
       "target": "logos/dogfood-labs/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "logos/dogfood-vocals/readme.png",
       "writers": []
     },
     {

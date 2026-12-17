@@ -10,8 +10,8 @@
   ],
   "authoredWritten": [
     {
-      "byPeople": 64,
-      "commits": 65,
+      "byPeople": 65,
+      "commits": 66,
       "place": "manifest.json",
       "writers": [
         ".github/workflows/sync.yml"
@@ -72,7 +72,7 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 2,
+      "added": 1,
       "assigned": 0,
       "changed": 2,
       "moved": 0,
@@ -83,29 +83,21 @@
     "items": [
       {
         "kind": "landing",
-        "sentence": "logos/colab-compute/readme.png is now read by manifest.json.",
+        "sentence": "logos/dogfood-vocals/readme.png is now read by manifest.json.",
         "subjects": [
-          "logos/colab-compute/readme.png",
-          "manifest.json"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "logos/dogfood-jazz-sessions/readme.png is now read by manifest.json.",
-        "subjects": [
-          "logos/dogfood-jazz-sessions/readme.png",
+          "logos/dogfood-vocals/readme.png",
           "manifest.json"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "2 files added and 2 changed content, across 3 parts.",
+        "sentence": "1 file added and 2 changed content, across 3 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "8322d023e4ce8d6131dbcf2b1841913c301bbb49",
-      "generatedAt": "2026-12-11T07:24:13.337Z"
+      "commit": "dd9f2a96264905bd65dd496b628c3c9eb5df7205",
+      "generatedAt": "2026-12-14T18:56:34.177Z"
     },
     "unchanged": false
   },
@@ -115,9 +107,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 2,
-  "commit": "dd9f2a96264905bd65dd496b628c3c9eb5df7205",
+  "commit": "26d8047ace9b110453a24f773a1f30d409da08ee",
   "defaultBranch": "main",
-  "derived": "11 parts, mostly images (284 files) and Markdown (61); code in TypeScript (43), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
+  "derived": "11 parts, mostly images (285 files) and Markdown (61); code in TypeScript (43), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
   "doors": [
     {
       "builds": [
@@ -439,9 +431,9 @@
       "to": "src"
     }
   ],
-  "engine": "1.29.0",
+  "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-14T18:56:34.177Z",
+  "generatedAt": "2026-12-17T07:40:49.601Z",
   "limits": [
     "6 reads use paths built at run time and are not named here.",
     "1 write goes to places this repository does not track, so it is not listed as generated.",

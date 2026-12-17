@@ -19,5 +19,6 @@ aspire-si
 colab-compute
 comfy-headless
 dogfood-jazz-sessions
+dogfood-vocals
 mcp-tool-registry
 motif

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generated": "2026-12-14T18:56:20.065Z",
+  "generated": "2026-12-17T07:40:45.709Z",
   "algorithm": "sha256",
   "assets": {
     "logos/Attestia-Desktop/readme.png": {
@@ -579,6 +579,12 @@
     "logos/dogfood-labs/readme.png": {
       "hash": "sha256:1f8a0b06ec2abd53cc7567ea128ad2ae622fb7d1731163503384d702dcc58009",
       "size": 156708,
+      "format": "png",
+      "role": "primary"
+    },
+    "logos/dogfood-vocals/readme.png": {
+      "hash": "sha256:2315b88a019d404f5c52133f11b28ad314540384aa8381a19ffdb152f5c2c00f",
+      "size": 712825,
       "format": "png",
       "role": "primary"
     },
