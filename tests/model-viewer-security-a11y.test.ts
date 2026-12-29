@@ -131,11 +131,15 @@ describe('site/src/pages/[slug]/view.astro security & a11y contracts', () => {
     expect(source).not.toContain('style={`background:${colour}`}');
   });
 
-  it('uses >= 3:1 interactive border tokens instead of border-white/15 or border-white/10 on buttons', () => {
+  it('uses >= 3:1 interactive border tokens instead of border-white/15 or border-white/10 on controls and viewer containers', () => {
     const channelBtnMatch = source.match(/class="channel-btn[^"]*"/);
     const cameraBtnMatch = source.match(/class="camera-btn[^"]*"/);
+    const viewerFrameMatch = source.match(/<div class="mt-6 rounded-lg border[^"]*"/);
+    const provenanceMatch = source.match(/<details class="mt-8 rounded border[^"]*"/);
     expect(channelBtnMatch).not.toBeNull();
     expect(cameraBtnMatch).not.toBeNull();
+    expect(viewerFrameMatch).not.toBeNull();
+    expect(provenanceMatch).not.toBeNull();
 
     expect(channelBtnMatch![0]).not.toContain('border-white/15');
     expect(channelBtnMatch![0]).not.toContain('border-white/10');
@@ -146,6 +150,13 @@ describe('site/src/pages/[slug]/view.astro security & a11y contracts', () => {
     expect(cameraBtnMatch![0]).not.toContain('opacity-80');
     expect(cameraBtnMatch![0]).toContain('border-[color:var(--color-edge-interactive,#71717a)]');
 
+    expect(viewerFrameMatch![0]).not.toContain('border-white/10');
+    expect(viewerFrameMatch![0]).toContain('border-[color:var(--color-edge-interactive,#71717a)]');
+
+    expect(provenanceMatch![0]).not.toContain('border-white/10');
+    expect(provenanceMatch![0]).toContain('border-[color:var(--color-edge-interactive,#71717a)]');
+
+    expect(source).not.toContain('border-white/10');
     expect(source).toMatch(/\.channel-btn\[aria-pressed='true'\],\s*\.camera-btn\[aria-pressed='true'\]/);
     expect(source).toContain('border-color: #a1a1aa;');
   });
@@ -175,19 +186,25 @@ describe('site/src/pages/[slug]/view.astro security & a11y contracts', () => {
     expect(source).toContain("mv.addEventListener('keydown'");
   });
 
-  it('transfers focus to #mv on reveal and uses inset focus-visible rings on controls', () => {
+  it('transfers focus to #mv on reveal and uses forced-colors-safe inset focus-visible rings on controls', () => {
     expect(source).toMatch(/<model-viewer[\s\S]*?tabindex="-1"/);
     expect(source).toMatch(/mv\.dismissPoster\(\);\s*mv\.focus\(\);/);
+    expect(source).not.toContain('focus-visible:outline-none');
 
+    const mvMatch = source.match(/<model-viewer[\s\S]*?>/);
     const revealBtnMatch = source.match(/<button slot="poster" id="reveal-btn"[\s\S]*?>/);
     const channelBtnMatch = source.match(/class="channel-btn[^"]*"/);
     const cameraBtnMatch = source.match(/class="camera-btn[^"]*"/);
-    for (const snippet of [revealBtnMatch?.[0], channelBtnMatch?.[0], cameraBtnMatch?.[0]]) {
+    for (const snippet of [mvMatch?.[0], revealBtnMatch?.[0], channelBtnMatch?.[0], cameraBtnMatch?.[0]]) {
       expect(snippet).toBeTruthy();
-      expect(snippet).toContain('focus-visible:outline-none');
+      expect(snippet).not.toContain('focus-visible:outline-none');
+      expect(snippet).toContain('focus-visible:outline-2');
+      expect(snippet).toContain('focus-visible:outline-transparent');
       expect(snippet).toContain('focus-visible:ring-2');
       expect(snippet).toContain('focus-visible:ring-inset');
       expect(snippet).toContain('focus-visible:ring-accent');
     }
+    expect(mvMatch?.[0]).toContain('focus-visible:outline-offset-[-2px]');
+    expect(revealBtnMatch?.[0]).toContain('focus-visible:outline-offset-[-2px]');
   });
 });
