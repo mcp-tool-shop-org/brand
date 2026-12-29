@@ -41,7 +41,7 @@
  * "hash" in this command's output means the SAME thing it means everywhere
  * else in this tool: `sha256:<hex>` of the asset's RAW bytes (see
  * manifest.ts's hashFile doc comment) — computed here from the git blob
- * content at a specific commit (`git show <rev>:<path>`) rather than from
+ * content at a specific commit (batched via `git cat-file --batch`) rather than from
  * the working tree, so a history hash is always directly comparable to a
  * manifest.json hash for the same content.
  *
@@ -52,8 +52,8 @@
  *   3 — unexpected error
  */
 
-import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { createHash, type Hash } from 'node:crypto';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import chalk from 'chalk';
@@ -145,9 +145,9 @@ const FIELD_SEP = '\x1f';
 // satisfy that overload even though nothing here ever mutates it.
 const GIT_STDIO: Array<'ignore' | 'pipe'> = ['ignore', 'pipe', 'pipe'];
 
-// Generous ceiling for both the log walk (bounded anyway by --limit) and
-// blob reads (a logo/gallery image). Default execFileSync maxBuffer is 1MB,
-// which a handful of image blobs could plausibly exceed.
+// Generous ceiling for the log walk (bounded anyway by --limit). Default
+// execFileSync maxBuffer is 1MB; blob hashing streams through
+// `git cat-file --batch` so image blobs are never buffered in memory at all.
 const MAX_BUFFER = 64 * 1024 * 1024;
 
 /**
@@ -269,33 +269,133 @@ function walkHistory(cwd: string, targetPath: string, limit: number): RawCommit[
   return parseNameStatusLog(output);
 }
 
+const BATCH_HEADER_RE = /^[0-9a-f]{40,64} (\S+) (\d+)$/;
+
 /**
- * SHA-256 of `path`'s raw content at git ref `rev`, formatted exactly like
- * manifest.ts's hashFile() ("sha256:<hex>") so a history hash is always
- * directly comparable to a manifest.json entry for the same bytes. Returns
- * null if the path doesn't exist at that ref (expected for the "before" of
- * an added file, the "after" of a removed file, or a root commit's parent).
- *
- * Deliberately requests NO `encoding` from execFileSync — the return value
- * is the raw Buffer, hashed as-is. Requesting 'utf-8' here would decode
- * binary PNG/JPEG bytes as text (lossy/corrupting) before hashing, which
- * would silently disagree with hashFile()'s own raw-byte contract for the
- * exact same content.
+ * Batch-compute SHA-256 hashes (`sha256:<hex>`) of raw git blob bytes for a
+ * list of `<rev>:<path>` specifiers using a single streaming
+ * `git cat-file --batch` process. Deduplicates specifiers before querying,
+ * skips spawning entirely when `specs` is empty, hashes payload bytes directly
+ * without UTF-8 decoding (so binary images match manifest.ts's hashFile()),
+ * and maps missing, ambiguous, or non-blob objects to `null`.
  */
-function hashAtRef(cwd: string, rev: string, path: string): string | null {
-  try {
-    const content = execFileSync('git', ['show', `${rev}:${path}`], {
-      cwd,
-      stdio: GIT_STDIO,
-      maxBuffer: MAX_BUFFER,
+export async function hashAtRefs(
+  repoDir: string,
+  specs: readonly string[],
+): Promise<Map<string, string | null>> {
+  const results = new Map<string, string | null>();
+  if (specs.length === 0) return results;
+
+  const uniqueSpecs = [...new Set(specs)];
+
+  return await new Promise<Map<string, string | null>>((resolvePromise) => {
+    let settled = false;
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      for (const spec of uniqueSpecs) {
+        if (!results.has(spec)) results.set(spec, null);
+      }
+      resolvePromise(results);
+    };
+
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = spawn('git', ['cat-file', '--batch'], {
+        cwd: repoDir,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        windowsHide: true,
+      });
+    } catch {
+      finish();
+      return;
+    }
+
+    // Never let raw git stderr or EPIPE on early exit leak unhandled.
+    child.stderr?.resume();
+    child.stdin?.on('error', () => {});
+
+    type ParseState = 'header' | 'body' | 'newline';
+    let state: ParseState = 'header';
+    let specIndex = 0;
+    let headerBuf: Buffer = Buffer.alloc(0);
+    let currentSpec = '';
+    let remainingBytes = 0;
+    let hasher: Hash | null = null;
+
+    child.stdout?.on('data', (incoming: Buffer) => {
+      let chunk: Buffer = Buffer.isBuffer(incoming) ? incoming : Buffer.from(incoming);
+
+      while (chunk.length > 0 && specIndex <= uniqueSpecs.length) {
+        if (state === 'header') {
+          const nl = chunk.indexOf(0x0a);
+          if (nl === -1) {
+            headerBuf = headerBuf.length === 0 ? chunk : Buffer.concat([headerBuf, chunk]);
+            break;
+          }
+
+          const lineBuf = headerBuf.length === 0
+            ? chunk.subarray(0, nl)
+            : Buffer.concat([headerBuf, chunk.subarray(0, nl)]);
+          headerBuf = Buffer.alloc(0);
+          chunk = chunk.subarray(nl + 1);
+
+          const spec = uniqueSpecs[specIndex++];
+          if (spec === undefined) break;
+          currentSpec = spec;
+
+          const line = lineBuf.toString('utf-8');
+          const match = BATCH_HEADER_RE.exec(line);
+          if (!match) {
+            // Covers `<spec> missing`, `<spec> ambiguous`, and other non-object lines.
+            results.set(currentSpec, null);
+            continue;
+          }
+
+          const objType = match[1];
+          const size = Number(match[2]);
+          if (!Number.isSafeInteger(size) || size < 0) {
+            results.set(currentSpec, null);
+            continue;
+          }
+
+          hasher = objType === 'blob' ? createHash('sha256') : null;
+          remainingBytes = size;
+          if (remainingBytes === 0) {
+            results.set(currentSpec, hasher ? `sha256:${hasher.digest('hex')}` : null);
+            hasher = null;
+            state = 'newline';
+          } else {
+            state = 'body';
+          }
+          continue;
+        }
+
+        if (state === 'body') {
+          const take = Math.min(remainingBytes, chunk.length);
+          if (hasher) hasher.update(chunk.subarray(0, take));
+          remainingBytes -= take;
+          chunk = chunk.subarray(take);
+
+          if (remainingBytes === 0) {
+            results.set(currentSpec, hasher ? `sha256:${hasher.digest('hex')}` : null);
+            hasher = null;
+            state = 'newline';
+          }
+          continue;
+        }
+
+        // state === 'newline' — consume the single trailing LF after <size> payload bytes.
+        chunk = chunk.subarray(1);
+        state = 'header';
+      }
     });
-    return `sha256:${createHash('sha256').update(content).digest('hex')}`;
-  } catch {
-    // Expected miss (path absent at that rev) OR a rare unexpected failure
-    // (e.g. shallow clone missing the parent) — either way, "no content at
-    // this ref" is the only thing a null before/after needs to communicate.
-    return null;
-  }
+
+    child.on('error', finish);
+    child.on('close', finish);
+
+    child.stdin?.end(uniqueSpecs.join('\n') + '\n');
+  });
 }
 
 /** Map a raw git status token onto the 3-way added/changed/removed report the CLI documents. */
@@ -368,6 +468,24 @@ export async function runHistory(opts: HistoryOptions): Promise<void> {
       );
     }
 
+    const hashSpecs: string[] = [];
+    for (const c of rawCommits) {
+      for (const f of c.files) {
+        const status = classify(f.status);
+        if (status !== 'removed') {
+          hashSpecs.push(`${c.sha}:${f.path}`);
+        }
+        // Root commits are always status "added" (there is no prior tree
+        // to diff against), so `before` is never computed via `<sha>^`
+        // for one — this only ever fires for M/R/C/T/D, which all imply
+        // a parent commit exists.
+        if (status !== 'added') {
+          hashSpecs.push(`${c.sha}^:${f.oldPath ?? f.path}`);
+        }
+      }
+    }
+    const hashes = await hashAtRefs(gitCwd, hashSpecs);
+
     const entries: HistoryEntry[] = rawCommits
       .map((c): HistoryEntry => ({
         sha: c.sha,
@@ -376,12 +494,8 @@ export async function runHistory(opts: HistoryOptions): Promise<void> {
         subject: c.subject,
         changes: c.files.map((f): HistoryChange => {
           const status = classify(f.status);
-          const after = status === 'removed' ? null : hashAtRef(gitCwd, c.sha, f.path);
-          // Root commits are always status "added" (there is no prior tree
-          // to diff against), so `before` is never computed via `<sha>^`
-          // for one — this only ever fires for M/R/C/T/D, which all imply
-          // a parent commit exists.
-          const before = status === 'added' ? null : hashAtRef(gitCwd, `${c.sha}^`, f.oldPath ?? f.path);
+          const after = status === 'removed' ? null : (hashes.get(`${c.sha}:${f.path}`) ?? null);
+          const before = status === 'added' ? null : (hashes.get(`${c.sha}^:${f.oldPath ?? f.path}`) ?? null);
           return { file: f.path, status, before, after };
         }),
       }))

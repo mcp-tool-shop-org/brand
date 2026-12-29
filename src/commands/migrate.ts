@@ -24,13 +24,15 @@ import {
   readFileSync,
   writeFileSync,
   existsSync,
+  lstatSync,
+  realpathSync,
   renameSync,
   unlinkSync,
   openSync,
   writeSync,
   closeSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { globSync } from 'glob';
 import { findLogoImgTags, rewriteLogoSrc } from '../utils/readme-parser.js';
 import { findLogoFile } from '../manifest.js';
@@ -80,13 +82,127 @@ interface MigrateResult {
 }
 
 const JOURNAL_NAME = '.brand-migrate.journal.json';
+const JOURNAL_README_RE = /^README.*\.md$/i;
+
+function isValidJournalEntry(value: unknown): value is JournalEntry {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.path === 'string' &&
+    record.path.trim().length > 0 &&
+    !record.path.includes('\0') &&
+    typeof record.original === 'string' &&
+    (record.ts === undefined || typeof record.ts === 'string')
+  );
+}
+
+function isWithinRoot(root: string, candidate: string, allowEqual = false): boolean {
+  const rel = relative(root, candidate);
+  if (rel === '') return allowEqual;
+  return !rel.startsWith('..') && !isAbsolute(rel);
+}
+
+function validateJournalTargetPath(
+  entryPath: string,
+  reposRootLexical: string,
+  reposRootReal: string,
+): { ok: true; resolvedPath: string } | { ok: false; reason: string } {
+  const resolvedPath = resolve(reposRootLexical, entryPath);
+
+  const lexicallyContained =
+    isWithinRoot(reposRootLexical, resolvedPath) ||
+    (reposRootReal !== reposRootLexical && isWithinRoot(reposRootReal, resolvedPath));
+  if (!lexicallyContained) {
+    return { ok: false, reason: `path escapes --repos root (${reposRootReal})` };
+  }
+
+  const name = basename(resolvedPath);
+  if (!JOURNAL_README_RE.test(name)) {
+    return { ok: false, reason: `target filename "${name}" does not match README*.md` };
+  }
+
+  let targetExists = false;
+  try {
+    const st = lstatSync(resolvedPath);
+    if (st.isSymbolicLink()) {
+      return { ok: false, reason: 'target is a symlink (refusing to follow during --resume)' };
+    }
+    targetExists = true;
+  } catch (err) {
+    const e = err as NodeJS.ErrnoException;
+    if (e.code !== 'ENOENT') {
+      return { ok: false, reason: `could not inspect target: ${e.message}` };
+    }
+  }
+
+  if (targetExists) {
+    try {
+      const targetReal = realpathSync(resolvedPath);
+      if (!isWithinRoot(reposRootReal, targetReal)) {
+        return { ok: false, reason: `canonical target path escapes --repos root (${reposRootReal})` };
+      }
+    } catch (err) {
+      const e = err as NodeJS.ErrnoException;
+      return { ok: false, reason: `could not resolve canonical target path: ${e.message}` };
+    }
+  } else {
+    let probe = dirname(resolvedPath);
+    while (true) {
+      try {
+        const probeReal = realpathSync(probe);
+        if (!isWithinRoot(reposRootReal, probeReal, true)) {
+          return { ok: false, reason: `parent directory escapes --repos root (${reposRootReal})` };
+        }
+        break;
+      } catch (err) {
+        const e = err as NodeJS.ErrnoException;
+        if (e.code !== 'ENOENT') {
+          return { ok: false, reason: `could not resolve parent directory: ${e.message}` };
+        }
+        const parent = dirname(probe);
+        if (parent === probe) break;
+        probe = parent;
+      }
+    }
+  }
+
+  return { ok: true, resolvedPath };
+}
 
 function readJournal(reposDir: string): JournalEntry[] {
   const path = join(reposDir, JOURNAL_NAME);
   if (!existsSync(path)) return [];
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf-8'));
-    if (Array.isArray(parsed)) return parsed as JournalEntry[];
+    if (Array.isArray(parsed)) {
+      const valid: JournalEntry[] = [];
+      let rejected = 0;
+      for (const item of parsed) {
+        if (isValidJournalEntry(item)) {
+          valid.push({
+            path: item.path,
+            original: item.original,
+            ts: item.ts ?? '',
+          });
+        } else {
+          rejected++;
+        }
+      }
+      if (rejected > 0) {
+        console.error(chalk.yellow(
+          `\n  ! Ignored ${rejected} malformed entr${rejected === 1 ? 'y' : 'ies'} in journal at ${path}.\n`
+        ));
+      }
+      return valid;
+    }
+    console.error(chalk.red(
+      `\n  ! Corrupt journal at ${path} — expected a JSON array. Treating as empty ` +
+      `(any crash-recovery data it held may be lost). The file has been renamed to ` +
+      `preserve it for manual inspection; it will not be silently overwritten.\n`
+    ));
+    preserveCorruptJournal(path);
   } catch {
     // Corrupt journal — this is the ONLY backup of pre-migration README
     // content, so silently discarding it would hide a real loss of
@@ -369,32 +485,63 @@ export async function runMigrate(opts: MigrateOptions): Promise<void> {
     let resumed = 0;
     const existingJournal = readJournal(opts.repos);
     if (opts.resume && existingJournal.length > 0) {
+      const reposRootLexical = resolve(opts.repos);
+      const reposRootReal = realpathSync(reposRootLexical);
+
       if (opts.dryRun) {
-        if (!opts.json && !opts.quiet) {
+        const restorable: JournalEntry[] = [];
+        for (const entry of existingJournal) {
+          const check = validateJournalTargetPath(entry.path, reposRootLexical, reposRootReal);
+          if (!check.ok) {
+            failures.push({
+              slug: entry.path,
+              code: 'unsafe-journal-path',
+              message: `resume refused unsafe journal path: ${check.reason}`,
+            });
+            if (!opts.json && !opts.quiet) {
+              console.error(chalk.red(`  ! refusing unsafe journal path ${entry.path}: ${check.reason}`));
+            }
+            continue;
+          }
+          restorable.push(entry);
+        }
+        if (!opts.json && !opts.quiet && restorable.length > 0) {
           console.log(chalk.cyan(
-            `  Would resume from journal: ${existingJournal.length} README(s) would be restored:\n`
+            `  Would resume from journal: ${restorable.length} README(s) would be restored:\n`
           ));
-          for (const entry of existingJournal) {
+          for (const entry of restorable) {
             console.log(`    ~ ${entry.path}`);
           }
           console.log('');
         }
         // Preview only — count what WOULD be restored; touch nothing.
-        resumed = existingJournal.length;
+        resumed = restorable.length;
       } else {
         if (!opts.json && !opts.quiet) {
           console.log(chalk.cyan(`\n  Resuming from journal: ${existingJournal.length} README(s) to restore.\n`));
         }
-        const handledPaths = new Set<string>();
+        const handledEntries = new Set<JournalEntry>();
         for (const entry of existingJournal) {
+          const check = validateJournalTargetPath(entry.path, reposRootLexical, reposRootReal);
+          if (!check.ok) {
+            failures.push({
+              slug: entry.path,
+              code: 'unsafe-journal-path',
+              message: `resume refused unsafe journal path: ${check.reason}`,
+            });
+            if (!opts.json && !opts.quiet) {
+              console.error(chalk.red(`  ! refusing unsafe journal path ${entry.path}: ${check.reason}`));
+            }
+            continue;
+          }
           try {
-            if (existsSync(entry.path)) {
-              atomicWrite(entry.path, entry.original);
+            if (existsSync(check.resolvedPath)) {
+              atomicWrite(check.resolvedPath, entry.original);
               resumed++;
             }
             // Whether or not the file still existed, this entry is handled —
             // safe to drop from the journal below.
-            handledPaths.add(entry.path);
+            handledEntries.add(entry);
           } catch (err) {
             // Restore failed — leave this entry IN the journal (a future
             // --resume can retry it) and surface the failure everywhere
@@ -416,9 +563,9 @@ export async function runMigrate(opts: MigrateOptions): Promise<void> {
           }
         }
         // Drop only the entries that were actually handled — entries whose
-        // restore failed stay in the journal so their recovery data isn't
-        // lost, instead of the previous unconditional writeJournal([]).
-        const remaining = existingJournal.filter(e => !handledPaths.has(e.path));
+        // restore failed (or were rejected as unsafe) stay in the journal so
+        // their recovery data / evidence isn't silently lost.
+        const remaining = existingJournal.filter(e => !handledEntries.has(e));
         writeJournal(opts.repos, remaining);
       }
     } else if (existingJournal.length > 0 && !opts.json && !opts.quiet) {

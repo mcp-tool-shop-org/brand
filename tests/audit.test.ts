@@ -1061,4 +1061,230 @@ describe('runAudit --remote (F-FEAT-audit-remote)', () => {
     expect(Array.isArray(json.issues)).toBe(true);
     expect((json.issues as Array<{ issue: string }>).some(i => i.issue === 'org-repo-not-found')).toBe(true);
   });
+
+  it('bounds concurrent remote requests to opts.concurrency (>1) after the single preflight probe', async () => {
+    process.env.GH_TOKEN = 'test-token';
+    for (const slug of ['s1', 's2', 's3', 's4', 's5', 's6']) {
+      seedLogo(slug, 'png');
+    }
+
+    let inFlight = 0;
+    let peakInFlight = 0;
+    let firstCallCompleted = false;
+    let callsStartedBeforeFirstCompleted = 0;
+
+    const fetchImpl: TestFetchImpl = vi.fn(async (url: string) => {
+      if (!firstCallCompleted) callsStartedBeforeFirstCompleted++;
+      inFlight++;
+      if (inFlight > peakInFlight) peakInFlight = inFlight;
+      await new Promise((r) => setTimeout(r, 25));
+      inFlight--;
+      if (!firstCallCompleted && !url.endsWith('/readme')) {
+        // Preflight repo check finished; readme fetch still runs singly.
+      }
+      if (!firstCallCompleted && url.endsWith('/readme')) {
+        firstCallCompleted = true;
+      }
+      if (url.endsWith('/readme')) {
+        const slug = url.split('/repos/')[1]!.split('/')[1]!;
+        const readme = `<p align="center"><img src="${BRAND_BASE}/logos/${slug}/readme.png" alt="${slug}"></p>\n`;
+        return fakeResponse({ status: 200, body: readmeApiBody(readme) });
+      }
+      return liveRepoResponse(false);
+    });
+
+    const code = await runAndCaptureExit({
+      repos: reposDir,
+      logos: logosDir,
+      brandBase: BRAND_BASE,
+      remote: true,
+      org: ORG,
+      concurrency: 3,
+      fetchImpl,
+    });
+
+    expect(code).toBeNull();
+    // Preflight slug ran repo+readme before pool fanned out.
+    expect(callsStartedBeforeFirstCompleted).toBe(2);
+    expect(peakInFlight).toBe(3);
+  });
+
+  it('halts further dispatches (and skips README fetch) on a mid-run 403/429 rate limit', async () => {
+    process.env.GH_TOKEN = 'test-token';
+    for (const slug of ['a-first', 'b-second', 'c-third', 'd-fourth', 'e-fifth']) {
+      seedLogo(slug, 'png');
+    }
+
+    let readmeCalls = 0;
+    let secondRepoCalled!: () => void;
+    const secondRepoStarted = new Promise<void>((r) => { secondRepoCalled = r; });
+    let releaseThirdRepo!: () => void;
+    const thirdRepoGate = new Promise<void>((r) => { releaseThirdRepo = r; });
+    let sawFirstReadme = false;
+    const requestedUrls: string[] = [];
+
+    const fetchImpl: TestFetchImpl = vi.fn(async (url: string) => {
+      requestedUrls.push(url);
+      if (url.endsWith('/readme')) {
+        readmeCalls++;
+        if (!sawFirstReadme) {
+          sawFirstReadme = true;
+          const slug = url.split('/repos/')[1]!.split('/')[1]!;
+          const readme = `<p align="center"><img src="${BRAND_BASE}/logos/${slug}/readme.png" alt="${slug}"></p>\n`;
+          return fakeResponse({ status: 200, body: readmeApiBody(readme) });
+        }
+        return rateLimitedResponse();
+      }
+
+      // Pool phase: the 2nd distinct repo hits 429 immediately, the 3rd
+      // waits until 429 is returned and must then skip its README fetch.
+      const repoCalls = requestedUrls.filter((u) => !u.endsWith('/readme')).length;
+      if (repoCalls === 1) {
+        return liveRepoResponse(false);
+      }
+      if (repoCalls === 2) {
+        await secondRepoStarted;
+        const res = fakeResponse({ status: 429, headers: { 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 120) } });
+        setTimeout(() => releaseThirdRepo(), 10);
+        return res;
+      }
+      if (repoCalls === 3) {
+        secondRepoCalled();
+        await thirdRepoGate;
+        return liveRepoResponse(false);
+      }
+      return liveRepoResponse(false);
+    });
+
+    const code = await runAndCaptureExit({
+      repos: reposDir,
+      logos: logosDir,
+      brandBase: BRAND_BASE,
+      remote: true,
+      org: ORG,
+      concurrency: 2,
+      fetchImpl,
+    });
+
+    expect(code).toBe(3);
+    expect(stdout.join('\n')).toMatch(/rate limit/i);
+    // Only the preflight slug should have fetched a README — the 3rd repo's
+    // live check returned after rateLimited was set, so it skipped README fetch.
+    expect(readmeCalls).toBe(1);
+    // 4th and 5th slugs must never have been dispatched.
+    expect(requestedUrls.filter((u) => !u.endsWith('/readme'))).toHaveLength(3);
+  });
+
+  it('halts on a 403/429 returned while fetching README and reports rateLimited metadata', async () => {
+    process.env.GH_TOKEN = 'test-token';
+    seedLogo('rl-readme-a', 'png');
+    seedLogo('rl-readme-b', 'png');
+
+    const fetchImpl: TestFetchImpl = vi.fn(async (url: string) => {
+      if (url.endsWith('/readme')) return rateLimitedResponse();
+      return liveRepoResponse(false);
+    });
+
+    const writes: string[] = [];
+    const writeSpy = vi.spyOn(process.stdout, 'write').mockImplementation(((chunk: unknown) => {
+      writes.push(String(chunk));
+      return true;
+    }) as never);
+    try {
+      await runAudit({
+        repos: reposDir,
+        logos: logosDir,
+        brandBase: BRAND_BASE,
+        remote: true,
+        org: ORG,
+        json: true,
+        concurrency: 2,
+        fetchImpl,
+      });
+    } finally {
+      writeSpy.mockRestore();
+    }
+
+    expect(process.exitCode).toBe(3);
+    process.exitCode = undefined;
+    const json = JSON.parse(writes[0]!) as { rateLimited: boolean; skippedDueToRateLimit: number; issues: Array<{ issue: string }> };
+    expect(json.rateLimited).toBe(true);
+    expect(json.skippedDueToRateLimit).toBe(1);
+    expect(json.issues.some((i) => i.issue === 'remote-fetch-failed')).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves deterministic issue ordering matching sequential baseline even when earlier slugs finish slower', async () => {
+    process.env.GH_TOKEN = 'test-token';
+    const slugs = ['slug-1', 'slug-2', 'slug-3', 'slug-4', 'slug-5'];
+    for (const slug of slugs) seedLogo(slug, 'png');
+
+    const makeFetch = (withReversedDelays: boolean): TestFetchImpl =>
+      vi.fn(async (url: string) => {
+        const slug = url.split(`/repos/${ORG}/`)[1]!.split('/')[0]!;
+        if (withReversedDelays) {
+          const idx = slugs.indexOf(slug);
+          await new Promise((r) => setTimeout(r, (slugs.length - idx) * 10));
+        }
+        if (slug === 'slug-1') return renamedRepoResponse(`${ORG}/slug-1-moved`);
+        if (slug === 'slug-2') return notFoundResponse();
+        if (slug === 'slug-3') return liveRepoResponse(true);
+        if (url.endsWith('/readme')) return fakeResponse({ status: 200, body: readmeApiBody('# no logo\n') });
+        return liveRepoResponse(false);
+      });
+
+    const captureJson = async (concurrency: number, delayed: boolean) => {
+      const writes: string[] = [];
+      const writeSpy = vi.spyOn(process.stdout, 'write').mockImplementation(((chunk: unknown) => {
+        writes.push(String(chunk));
+        return true;
+      }) as never);
+      try {
+        await runAudit({
+          repos: reposDir,
+          logos: logosDir,
+          brandBase: BRAND_BASE,
+          remote: true,
+          org: ORG,
+          json: true,
+          concurrency,
+          fetchImpl: makeFetch(delayed),
+        });
+      } finally {
+        writeSpy.mockRestore();
+      }
+      process.exitCode = undefined;
+      return JSON.parse(writes[0]!) as { issues: unknown[]; reconciliation: unknown; reposChecked: number; skippedNoClone: number };
+    };
+
+    const sequential = await captureJson(1, false);
+    const concurrent = await captureJson(4, true);
+
+    expect(concurrent.issues).toEqual(sequential.issues);
+    expect(concurrent.reconciliation).toEqual(sequential.reconciliation);
+    expect(concurrent.reposChecked).toBe(sequential.reposChecked);
+    expect(concurrent.skippedNoClone).toBe(sequential.skippedNoClone);
+  });
+
+  it('exits 2 when concurrency is not a positive integer', async () => {
+    process.env.GH_TOKEN = 'test-token';
+    seedLogo('alpha', 'png');
+    const fetchImpl: TestFetchImpl = vi.fn();
+
+    for (const bad of [0, -2, 1.5]) {
+      stdout = [];
+      const code = await runAndCaptureExit({
+        repos: reposDir,
+        logos: logosDir,
+        brandBase: BRAND_BASE,
+        remote: true,
+        org: ORG,
+        concurrency: bad,
+        fetchImpl,
+      });
+      expect(code).toBe(2);
+      expect(stdout.join('\n')).toMatch(/--concurrency/);
+    }
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
 });
