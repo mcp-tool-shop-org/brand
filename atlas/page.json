@@ -10,8 +10,8 @@
   ],
   "authoredWritten": [
     {
-      "byPeople": 65,
-      "commits": 66,
+      "byPeople": 62,
+      "commits": 63,
       "place": "manifest.json",
       "writers": [
         ".github/workflows/sync.yml"
@@ -72,32 +72,56 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 1,
+      "added": 2,
       "assigned": 0,
-      "changed": 2,
+      "changed": 30,
       "moved": 0,
-      "parts": 3,
+      "parts": 6,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "landing",
-        "sentence": "logos/dogfood-vocals/readme.png is now read by manifest.json.",
+        "kind": "door",
+        "sentence": "CI now also runs tests/model-viewer-security-a11y.test.ts.",
         "subjects": [
-          "logos/dogfood-vocals/readme.png",
+          ".github/workflows/ci.yml",
+          "tests/model-viewer-security-a11y.test.ts"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "Release now also runs tests/model-viewer-security-a11y.test.ts.",
+        "subjects": [
+          ".github/workflows/release.yml",
+          "tests/model-viewer-security-a11y.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "logos/sensor-dramaturg/readme.png is now read by manifest.json.",
+        "subjects": [
+          "logos/sensor-dramaturg/readme.png",
           "manifest.json"
         ]
       },
       {
+        "kind": "landing",
+        "sentence": "site/src/pages/[slug]/view.astro is now read by tests/model-viewer-security-a11y.test.ts.",
+        "subjects": [
+          "site/src/pages/[slug]/view.astro",
+          "tests/model-viewer-security-a11y.test.ts"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "1 file added and 2 changed content, across 3 parts.",
+        "sentence": "2 files added and 30 changed content, across 6 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "dd9f2a96264905bd65dd496b628c3c9eb5df7205",
-      "generatedAt": "2026-12-14T18:56:34.177Z"
+      "commit": "26d8047ace9b110453a24f773a1f30d409da08ee",
+      "generatedAt": "2026-12-17T07:40:49.601Z"
     },
     "unchanged": false
   },
@@ -107,9 +131,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 2,
-  "commit": "26d8047ace9b110453a24f773a1f30d409da08ee",
+  "commit": "8b87d5643556898cd89eaf486303f22ae763828e",
   "defaultBranch": "main",
-  "derived": "11 parts, mostly images (285 files) and Markdown (61); code in TypeScript (43), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
+  "derived": "11 parts, mostly images (286 files) and Markdown (61); code in TypeScript (44), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
   "doors": [
     {
       "builds": [
@@ -140,7 +164,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 22
+          "files": 23
         },
         {
           "boundary": "site",
@@ -165,6 +189,7 @@
         "tests/migrate.test.ts",
         "tests/model-channels.test.ts",
         "tests/model-passthrough.test.ts",
+        "tests/model-viewer-security-a11y.test.ts",
         "tests/readme-parser.test.ts",
         "tests/remove-swap-failure.test.ts",
         "tests/remove.test.ts",
@@ -173,8 +198,8 @@
         "tests/sync.test.ts",
         "tests/verify.test.ts"
       ],
-      "runsCount": 23,
-      "runsMore": 20,
+      "runsCount": 24,
+      "runsMore": 21,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -214,7 +239,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 22
+          "files": 23
         },
         {
           "boundary": "site",
@@ -239,6 +264,7 @@
         "tests/migrate.test.ts",
         "tests/model-channels.test.ts",
         "tests/model-passthrough.test.ts",
+        "tests/model-viewer-security-a11y.test.ts",
         "tests/readme-parser.test.ts",
         "tests/remove-swap-failure.test.ts",
         "tests/remove.test.ts",
@@ -247,8 +273,8 @@
         "tests/sync.test.ts",
         "tests/verify.test.ts"
       ],
-      "runsCount": 23,
-      "runsMore": 20,
+      "runsCount": 24,
+      "runsMore": 21,
       "sends": [
         "uploads dist-tarballs/* and files named at run time to the release",
         "publishes to npm and creates a GitHub release (on a run by hand, only with dry_run false)"
@@ -433,7 +459,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-17T07:40:49.601Z",
+  "generatedAt": "2026-12-29T17:55:44.174Z",
   "limits": [
     "6 reads use paths built at run time and are not named here.",
     "1 write goes to places this repository does not track, so it is not listed as generated.",
@@ -467,14 +493,15 @@
     ".github/workflows/ci.yml",
     "src/cli.ts",
     "src/commands/verify.ts",
-    "src/manifest.ts"
+    "src/manifest.ts",
+    "src/utils/path-safety.ts"
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 61,
+  "testFiles": 62,
   "testedBy": {
     "scripts": 1,
-    "src": 19
+    "src": 20
   },
   "testedCodeParts": 2,
   "unnamedWrites": 0,

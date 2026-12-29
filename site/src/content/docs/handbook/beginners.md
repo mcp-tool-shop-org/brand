@@ -40,7 +40,7 @@ npm install -g @mcptoolshop/brand
 brand --version
 ```
 
-You should see a version number like `1.1.3`.
+You should see a version number like `1.1.4`.
 
 ### 3. Look at the logo registry
 

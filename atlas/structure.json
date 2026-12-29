@@ -83,7 +83,7 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "e4be9eeeaff04d8001bb5f77b90cedecf4995f801664ea4601cbdac914081f6f",
+          "hash": "35eaef5569c8dfd0ac8dfa7b7abe781f5752a79ba032e9b348f5407a65f99693",
           "path": ".github/sync-brand-canonical.txt"
         },
         {
@@ -1108,6 +1108,10 @@
           "path": "logos/saints-mile/readme.png"
         },
         {
+          "hash": "9a277418b8d68b324ca3b92c360bd4d6e21a434d4944ee56dafc979b3984ae36",
+          "path": "logos/sensor-dramaturg/readme.png"
+        },
+        {
           "hash": "4ff65e320a530ee6a3e54fb92761ebf5ce99c6893f6c95b2035c61eb79a257a5",
           "path": "logos/sensor-humor/readme.png"
         },
@@ -1331,7 +1335,7 @@
           "path": ".gitignore"
         },
         {
-          "hash": "87a9ad8168d2974e3e32893dc3acb7dc550c2072e66f35fe5bef457b972cd483",
+          "hash": "dfa4aace03fb1716a3d4bbb5ec89c3a9e5a1067ea5fe97778dd48d42d654b727",
           "path": "CHANGELOG.md"
         },
         {
@@ -1391,15 +1395,15 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "49a50b2ced750ca2241a452cc889f47bd557969dfa75cba1736d5121ab415003",
+          "hash": "6c910a5b40f4195904a9b7269738e4a91c20fa0ee8ee2b93fe4434cfb6ce6105",
           "path": "manifest.json"
         },
         {
-          "hash": "eb635785772ba09aca95dc2bdf132456dbce8125bfe7fdbb818379f8ddd87436",
+          "hash": "8a37cdb5587a856da0b3badc6b898031b90dcaced0452b430984890686b794b1",
           "path": "package-lock.json"
         },
         {
-          "hash": "b37c854117db4aa7475126ce940c1fe5cc8de58edeadb6b620473e6238870b22",
+          "hash": "2601b24e8097ecd47abb5858d798d626c6f77e6741059bd2ffd45a0ee4040021",
           "path": "package.json"
         },
         {
@@ -1589,11 +1593,11 @@
           "path": "site/integrations/model-passthrough.mjs"
         },
         {
-          "hash": "06a3615ae63862a7d0a3d140c77760b746821296c9cd22b4e7a5f71f2422a225",
+          "hash": "ec941711f37d4efed6b77ca4f79bda6451c6e6333a7f5f10eddfcca6b1cc0256",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "521a5a007b62bfc0bd3545c23d670ddc33b426eb519f1f6c243acff6f2b0fabc",
+          "hash": "ac111e33226cde2c43e6d260d4665575db5546f8df459201813027044ab64024",
           "path": "site/package.json"
         },
         {
@@ -1657,7 +1661,7 @@
           "path": "site/src/content.config.ts"
         },
         {
-          "hash": "5233805aec8e9ee0c072733bc07ead4e0e814799ac77da97fa0fdf62054840bb",
+          "hash": "db8c1b92816522b17f3ff735a778ad0e3f590fd587baaa32d5ad3ed5c492aeb7",
           "path": "site/src/content/docs/handbook/beginners.md"
         },
         {
@@ -1697,7 +1701,7 @@
           "exports": [
             "getStaticPaths"
           ],
-          "hash": "3f53ed3420be7850d711e150af55903e8c885b5b4a2351eddcf4bd6288119ff0",
+          "hash": "b694fda41c546fc76c1de2962280dca6cdcd43d6364f6561d03a8f091feed447",
           "importNames": [
             {
               "form": "import",
@@ -2049,95 +2053,105 @@
             {
               "in": "validateSlug",
               "kind": "throw",
-              "line": 121
+              "line": 127
             },
             {
               "in": "validateSlug",
               "kind": "throw",
-              "line": 124
+              "line": 130
             },
             {
               "in": "validateGalleryName",
               "kind": "throw",
-              "line": 131
+              "line": 137
             },
             {
               "in": "validateGalleryName",
               "kind": "throw",
-              "line": 134
+              "line": 140
             },
             {
               "in": "validateOrder",
               "kind": "throw",
-              "line": 214
+              "line": 220
             },
             {
               "in": "validateOrder",
               "kind": "throw",
-              "line": 221
+              "line": 227
             },
             {
               "in": "validateOrder",
               "kind": "throw",
-              "line": 228
+              "line": 234
             },
             {
               "in": "isProcessAlive",
               "kind": "catch",
-              "line": 304
+              "line": 310
             },
             {
               "in": "cleanupStaleSiblings",
               "kind": "catch",
-              "line": 377
+              "line": 383
             },
             {
               "in": "cleanupStaleSiblings",
               "kind": "catch",
-              "line": 389
+              "line": 395
             },
             {
               "in": "reconcile",
               "kind": "catch",
-              "line": 503
+              "line": 509
             },
             {
               "in": "reconcile",
               "kind": "catch",
-              "line": 518
+              "line": 524
             },
             {
               "in": "reconcile",
               "kind": "catch",
-              "line": 525
+              "line": 531
             },
             {
               "in": "reconcile",
               "kind": "catch",
-              "line": 533
+              "line": 539
             },
             {
               "in": "reconcile",
               "kind": "throw",
-              "line": 536
+              "line": 542
             },
             {
               "in": "runAddGallery",
               "kind": "throw",
-              "line": 563
+              "line": 569
             },
             {
               "in": "runAddGallery",
               "kind": "throw",
-              "line": 566
+              "line": 572
             },
             {
               "in": "runAddGallery",
               "kind": "catch",
-              "line": 669
+              "line": 657
+            },
+            {
+              "in": "runAddGallery",
+              "kind": "throw",
+              "line": 659
+            },
+            {
+              "in": "runAddGallery",
+              "kind": "catch",
+              "line": 689
             }
           ],
-          "hash": "f4d46b1e8a5e038af9864d665832fb6b0e3166f01645113f0ac20e693da6302e",
+          "hash": "4dd2cb3d2823bec4195ecc171d961ad2b2e9ce41289f9016e43fe9fb158aee5f",
           "importNames": [
             {
               "form": "import",
@@ -2172,50 +2186,50 @@
             {
               "in": "refuse",
               "kind": "throw",
-              "line": 99
+              "line": 98
             },
             {
               "in": "planAddModel",
               "kind": "catch",
-              "line": 145
+              "line": 144
             },
             {
               "in": "planAddModel",
               "kind": "catch",
-              "line": 187
+              "line": 186
             },
             {
               "in": "planAddModel",
               "kind": "catch",
-              "line": 230
+              "line": 229
             },
             {
               "in": "planAddModel",
               "kind": "throw",
-              "line": 234
+              "line": 233
             },
             {
               "in": "runAddModel",
               "kind": "catch",
-              "line": 287
+              "line": 286
             },
             {
               "in": "runAddModel",
               "kind": "catch",
-              "line": 294
+              "line": 293
             },
             {
               "in": "runAddModel",
               "kind": "catch",
-              "line": 339
+              "line": 340
             },
             {
               "in": "runAddModel",
               "kind": "catch",
-              "line": 345
+              "line": 346
             }
           ],
-          "hash": "271762b79036b5af4cb3908eb34be825b75a9e694d9678b859cc6287be771259",
+          "hash": "16590c9705cda1d69a0b5ac5a77debdd97379ee9d0de7e3a1a107775c38f20e5",
           "importNames": [
             {
               "form": "import",
@@ -2258,30 +2272,30 @@
             {
               "in": "checkRepoAcrossOrgs",
               "kind": "catch",
-              "line": 283
+              "line": 291
             },
             {
               "in": "fetchRemoteReadme",
               "kind": "catch",
-              "line": 346
+              "line": 354
             },
             {
               "in": "fetchRemoteReadme",
               "kind": "catch",
-              "line": 371
+              "line": 379
             },
             {
               "in": "runAudit",
               "kind": "catch",
-              "line": 727
+              "line": 981
             },
             {
               "in": "runAudit",
               "kind": "catch",
-              "line": 891
+              "line": 1075
             }
           ],
-          "hash": "b99cbea153096b7f6abe1c31ea5d1e031762c558ef01bd7e58e886990f45eb01",
+          "hash": "0b1d4c8440ad7481e18cb1c2e6b80e99044be500234f430909675268a5651514",
           "importNames": [
             {
               "form": "import",
@@ -2330,6 +2344,7 @@
         },
         {
           "exports": [
+            "hashAtRefs",
             "runHistory"
           ],
           "failurePaths": [
@@ -2374,32 +2389,32 @@
               "line": 267
             },
             {
-              "in": "hashAtRef",
+              "in": "hashAtRefs",
               "kind": "catch",
-              "line": 293
+              "line": 309
             },
             {
               "in": "runHistory",
               "kind": "throw",
-              "line": 332
-            },
-            {
-              "in": "runHistory",
-              "kind": "throw",
-              "line": 337
-            },
-            {
-              "in": "runHistory",
-              "kind": "throw",
-              "line": 365
-            },
-            {
-              "in": "runHistory",
-              "kind": "catch",
               "line": 432
+            },
+            {
+              "in": "runHistory",
+              "kind": "throw",
+              "line": 437
+            },
+            {
+              "in": "runHistory",
+              "kind": "throw",
+              "line": 465
+            },
+            {
+              "in": "runHistory",
+              "kind": "catch",
+              "line": 546
             }
           ],
-          "hash": "7c14b10877b152ab52d109c3c86486f56e4a5d4f509e4bc7b8dc1baa96ab8e63",
+          "hash": "4e6271bfde83c08a0bee327a6fe6d55c434fb0a8c6aef798817f323c9871ded7",
           "importNames": [
             {
               "form": "import",
@@ -2441,7 +2456,7 @@
               "line": 237
             }
           ],
-          "hash": "5049d20eaa17d4ca44161dfda5e302cd2060d56963b7437c33eff38f984d2d94",
+          "hash": "175edeea98382f585df17eea67f43ea56a040d1269f57ba5cb53d70e9acb1520",
           "importNames": [
             {
               "form": "import",
@@ -2473,92 +2488,107 @@
           ],
           "failurePaths": [
             {
+              "in": "validateJournalTargetPath",
+              "kind": "catch",
+              "line": 133
+            },
+            {
+              "in": "validateJournalTargetPath",
+              "kind": "catch",
+              "line": 146
+            },
+            {
+              "in": "validateJournalTargetPath",
+              "kind": "catch",
+              "line": 159
+            },
+            {
               "in": "readJournal",
               "kind": "catch",
-              "line": 90
+              "line": 206
             },
             {
               "in": "preserveCorruptJournal",
               "kind": "catch",
-              "line": 116
+              "line": 232
             },
             {
               "in": "writeJournal",
               "kind": "catch",
-              "line": 125
+              "line": 241
             },
             {
               "in": "readMigrateLockInfo",
               "kind": "catch",
-              "line": 205
+              "line": 321
             },
             {
               "in": "isMigrateLockHolderAlive",
               "kind": "catch",
-              "line": 220
+              "line": 336
             },
             {
               "in": "failMigrateLocked",
               "kind": "throw",
-              "line": 242
+              "line": 358
             },
             {
               "in": "acquireMigrateLock",
               "kind": "catch",
-              "line": 263
+              "line": 379
             },
             {
               "in": "acquireMigrateLock",
               "kind": "throw",
-              "line": 265
+              "line": 381
             },
             {
               "in": "acquireMigrateLock",
               "kind": "catch",
-              "line": 274
+              "line": 390
             },
             {
               "in": "acquireMigrateLock",
               "kind": "throw",
-              "line": 288
+              "line": 404
             },
             {
               "in": "releaseMigrateLock",
               "kind": "catch",
-              "line": 294
+              "line": 410
             },
             {
               "in": "runMigrate",
               "kind": "catch",
-              "line": 322
+              "line": 438
             },
             {
               "in": "runMigrate",
               "kind": "throw",
-              "line": 324
+              "line": 440
             },
             {
               "in": "runMigrate",
               "kind": "catch",
-              "line": 398
+              "line": 545
             },
             {
               "in": "runMigrate",
               "kind": "catch",
-              "line": 478
+              "line": 625
             },
             {
               "in": "runMigrate",
               "kind": "catch",
-              "line": 549
+              "line": 696
             },
             {
               "in": "runMigrate",
               "kind": "catch",
-              "line": 589
+              "line": 736
             }
           ],
-          "hash": "904707e65dbe3750b3e5dfba3c68853a2e3ea5a319f5e71a65a69b232674bb41",
+          "hash": "e111e0670b8e377ad21803705d345e9517ee828d48e1e1828cb3a771a87be216",
           "importNames": [
             {
               "form": "import",
@@ -2574,7 +2604,7 @@
             },
             {
               "form": "import",
-              "line": 34,
+              "line": 36,
               "names": [
                 {
                   "name": "globSync"
@@ -2650,25 +2680,25 @@
             {
               "in": "runRemove",
               "kind": "catch",
-              "line": 425
+              "line": 424
             },
             {
               "in": "runRemove",
               "kind": "catch",
-              "line": 437
+              "line": 436
             },
             {
               "in": "runRemove",
               "kind": "catch",
-              "line": 453
+              "line": 452
             },
             {
               "in": "runRemove",
               "kind": "catch",
-              "line": 483
+              "line": 482
             }
           ],
-          "hash": "4711b3f8de26cf08f63a135d9396c535271776555f5ec97c2d4d383bfd84f3b2",
+          "hash": "1b2fe342b1a3f1bf33c51397d2478b531725d2657678750d457378ff65629224",
           "importNames": [
             {
               "form": "import",
@@ -2891,7 +2921,7 @@
               "line": 107
             }
           ],
-          "hash": "98ebdf2c7b61ebebb0121beabedf6e99b50b899b1795527c6b4e7e9a074cf9c7",
+          "hash": "f5079380e21966f687cefe8b2e9cc12ac2c570ab53ff7c84e611ccfb8742f9aa",
           "importNames": [
             {
               "form": "import",
@@ -2925,7 +2955,10 @@
             "getFormatGlob",
             "getGalleryFolders",
             "hashFile",
+            "hashFileAsync",
             "readManifest",
+            "scanSlugAssets",
+            "updateManifestForSlug",
             "verifyManifest",
             "writeManifest"
           ],
@@ -2933,74 +2966,139 @@
             {
               "in": "hashFile",
               "kind": "catch",
-              "line": 146
+              "line": 150
             },
             {
               "in": "hashFile",
               "kind": "throw",
-              "line": 148
+              "line": 152
+            },
+            {
+              "in": "worker",
+              "kind": "catch",
+              "line": 217
+            },
+            {
+              "in": "mapWithConcurrency",
+              "kind": "throw",
+              "line": 229
             },
             {
               "in": "safeRealpath",
               "kind": "catch",
-              "line": 194
+              "line": 271
             },
             {
               "in": "isContained",
               "kind": "catch",
-              "line": 211
+              "line": 288
             },
             {
               "in": "isContained",
               "kind": "catch",
-              "line": 219
+              "line": 296
             },
             {
               "in": "findLogoFile",
               "kind": "catch",
-              "line": 257
+              "line": 334
             },
             {
-              "in": "generateManifest",
+              "in": "safeRealpathAsync",
+              "kind": "catch",
+              "line": 502
+            },
+            {
+              "in": "isContainedAsync",
+              "kind": "catch",
+              "line": 517
+            },
+            {
+              "in": "isContainedAsync",
+              "kind": "catch",
+              "line": 525
+            },
+            {
+              "in": "readdirOrEmpty",
+              "kind": "catch",
+              "line": 537
+            },
+            {
+              "in": "readdirOrEmpty",
+              "kind": "throw",
+              "line": 540
+            },
+            {
+              "in": "isDirectoryTarget",
               "kind": "catch",
               "line": 552
             },
             {
-              "in": "generateManifest",
+              "in": "discoverSlugFiles",
+              "kind": "catch",
+              "line": 599
+            },
+            {
+              "in": "discoverSlugFiles",
               "kind": "throw",
-              "line": 554
+              "line": 602
+            },
+            {
+              "in": "hashDiscoveredAssets",
+              "kind": "catch",
+              "line": 736
+            },
+            {
+              "in": "hashDiscoveredAssets",
+              "kind": "throw",
+              "line": 738
             },
             {
               "in": "readManifest",
               "kind": "throw",
-              "line": 615
+              "line": 854
             },
             {
               "in": "readManifest",
               "kind": "catch",
-              "line": 625
+              "line": 864
             },
             {
               "in": "readManifest",
               "kind": "throw",
-              "line": 626
+              "line": 865
             },
             {
               "in": "readManifest",
               "kind": "throw",
-              "line": 632
+              "line": 871
             },
             {
               "in": "readManifest",
               "kind": "throw",
-              "line": 646
+              "line": 885
+            },
+            {
+              "in": "updateManifestForSlug",
+              "kind": "throw",
+              "line": 922
+            },
+            {
+              "in": "updateManifestForSlug",
+              "kind": "catch",
+              "line": 932
+            },
+            {
+              "in": "updateManifestForSlug",
+              "kind": "throw",
+              "line": 936
             }
           ],
-          "hash": "c341ee489d104f441d1330a095cad9e5d517f486a50f7c36a9b7a2e00feaa967",
+          "hash": "0d3cd94b66a48b65a9612e7a2ca0deb830161f0f0a32c18a0d3a9c533c32b444",
           "importNames": [
             {
               "form": "import",
-              "line": 19,
+              "line": 22,
               "names": [
                 {
                   "name": "globSync"
@@ -3010,6 +3108,9 @@
               "specifier": "glob",
               "typeOnly": false
             }
+          ],
+          "importsFiles": [
+            "src/utils/path-safety.ts"
           ],
           "packages": [
             {
@@ -3035,7 +3136,7 @@
               "line": 110
             }
           ],
-          "hash": "1407470d6d1db69f2219ab9849e29e0b3b3d2e2daaf974c502d44693c502b570",
+          "hash": "291065e559c8016c53b2c2fedd55ab476559dd0a2a6a8f93a23b1b806c3e202a",
           "path": "src/model-view.ts"
         },
         {
@@ -3213,7 +3314,7 @@
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 19,
+      "testedBy": 20,
       "unresolvedSites": 0
     },
     {
@@ -3249,7 +3350,7 @@
           "path": "tests/_helpers/png-builder.mjs"
         },
         {
-          "hash": "906012bc13b4aa633b853656ca5e69caa8a5518232a42747e96d87ddcea491fe",
+          "hash": "eae10a25a453ae637f2037c7482f6cdb1fe7ccb27675391701569f302d981c29",
           "importNames": [
             {
               "form": "import",
@@ -3293,7 +3394,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "589f75f0847df0ebab9a54cc177fac089505f3bb63966f4890ec345a39a95c05",
+          "hash": "1d92ba7477633bffb104997b2fa3749e63b9938398e9349551bdd3a1894b90e3",
           "importNames": [
             {
               "form": "import",
@@ -3339,7 +3440,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "b47cea6417f51291ba9739206f9b9e7e7634b32ed4bd4819538a2966af493dab",
+          "hash": "dd02de8266dfee9291e5bde5ea16666422810c471dbe1152686737205048107a",
           "importNames": [
             {
               "form": "import",
@@ -3571,7 +3672,7 @@
           "path": "tests/fixtures/standalone-logo.md"
         },
         {
-          "hash": "4f6d14db0f87c8b9a70e354eeac68e2b13d9846fc8c364945324d5eb6cc4a03b",
+          "hash": "7583bbd0d1ce749dad515ab23e7d1fe28ad431e624dfa543c7b029a45ece9170",
           "importNames": [
             {
               "form": "import",
@@ -3636,7 +3737,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "b21bffcf4c57da1b5928225ec712ee486cecde6e6ca19651eddb67539cf3a675",
+          "hash": "1f7c8e5ed42620590308592f80c2f9a647a0d4798c08dbcce56eb9844dda2ef4",
           "importNames": [
             {
               "form": "import",
@@ -3759,7 +3860,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "5c1957b9b674f989d964ed7deaae46c628d6e54d03570954bd42fdfe73157f09",
+          "hash": "9d602ae5fe72998bf8525b8e79ca2f1b037888c2bd514a67859f70695b4c05f4",
           "importNames": [
             {
               "form": "import",
@@ -3779,6 +3880,9 @@
                 },
                 {
                   "name": "afterEach"
+                },
+                {
+                  "name": "vi"
                 }
               ],
               "purl": "pkg:npm/vitest",
@@ -3836,7 +3940,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "4ec9bfbc4feb35a12bc4020e5c15fb1943c8d7d3059a6b35b816851170d04e69",
+          "hash": "20b2971f9bd4d139e8208094a356df683e2cc773ebac348f161a3a8c3d8ca828",
           "importNames": [
             {
               "form": "import",
@@ -3867,7 +3971,7 @@
             },
             {
               "form": "import",
-              "line": 34,
+              "line": 35,
               "names": [
                 {
                   "name": "globSync"
@@ -3938,7 +4042,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "01b1c81e3f9e87ad66c2d4cd4d0237dd1bb5e63a5e992db45fbdbaa373341405",
+          "hash": "c31ac9186df4ac608b91912a0aa5c5f4aa3620793402fbd33139ee0a7957e380",
           "importNames": [
             {
               "form": "import",
@@ -4028,6 +4132,43 @@
           "testFramework": "vitest"
         },
         {
+          "hash": "5bea046e7dd429f0d000fbba86257a1e846960aca6aa929fa4b834f1a8dbccdd",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 8,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "src/model-view.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "tests/model-viewer-security-a11y.test.ts",
+          "spawns": [
+            "src/cli.ts"
+          ],
+          "testFramework": "vitest"
+        },
+        {
           "hash": "78d3442418a772cdb0e7545f3fe6ab4e08d0e45e2b0604c41a464d3533861c41",
           "importNames": [
             {
@@ -4062,7 +4203,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "ce97ce528cc99b53044b9b585dd170fbb6868838496d0e616f08576e6dd846d8",
+          "hash": "c32d9f795d5b8359746ae1d0e11401e66c6b59af30cffaa1fe6f8e7247ef28ef",
           "importNames": [
             {
               "form": "import",
@@ -4106,7 +4247,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "7b47a35b79dde5b62fb3300715046bdde627a2efbfd45b621ae250379f76f725",
+          "hash": "262b07bf04b20e658ab526d632c88bf299ada1ade15f36310cbaccd3d0887f46",
           "importNames": [
             {
               "form": "import",
@@ -4191,7 +4332,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "96df0978e5261d6cb28a8315a10671d38d6362c4626c37333e9eb4a298852f52",
+          "hash": "a3f317e1afb372050de44f91013f634e6f9cb580e5e51133b42ccd9ba05fe279",
           "importNames": [
             {
               "form": "import",
@@ -4551,7 +4692,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 22
+          "files": 23
         },
         {
           "boundary": "site",
@@ -4694,6 +4835,13 @@
         {
           "job": "lint-test-build",
           "matched": true,
+          "path": "tests/model-viewer-security-a11y.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "lint-test-build",
+          "matched": true,
           "path": "tests/readme-parser.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
@@ -4741,7 +4889,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 24,
+      "runsCount": 25,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -4758,7 +4906,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 21,
+          "files": 22,
           "job": "lint-test-build",
           "junit": true,
           "runner": "vitest",
@@ -4769,7 +4917,7 @@
         },
         {
           "config": "vitest.config.ts",
-          "files": 21,
+          "files": 22,
           "job": "lint-test-build",
           "runner": "vitest",
           "step": "Test",
@@ -5398,7 +5546,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 22
+          "files": 23
         },
         {
           "boundary": "site",
@@ -5560,6 +5708,13 @@
         {
           "job": "verify",
           "matched": true,
+          "path": "tests/model-viewer-security-a11y.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "verify",
+          "matched": true,
           "path": "tests/readme-parser.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
@@ -5607,7 +5762,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 24,
+      "runsCount": 25,
       "secrets": [],
       "sends": {
         "assets": [
@@ -5627,7 +5782,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 21,
+          "files": 22,
           "job": "verify",
           "runner": "vitest",
           "step": "Typecheck, build & test",
@@ -6063,8 +6218,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "26d8047ace9b110453a24f773a1f30d409da08ee",
-    "tracked": 425
+    "commit": "8b87d5643556898cd89eaf486303f22ae763828e",
+    "tracked": 427
   },
   "landings": [
     {
@@ -8706,6 +8861,17 @@
           "confidence": "config"
         }
       ],
+      "target": "logos/sensor-dramaturg/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
       "target": "logos/sensor-humor/readme.png",
       "writers": []
     },
@@ -9388,6 +9554,18 @@
     {
       "readers": [
         {
+          "by": "tests/model-viewer-security-a11y.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/pages/[slug]/view.astro",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
           "by": "vitest.config.ts",
           "call": "literal",
           "confidence": "ast"
@@ -9472,7 +9650,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "1.1.3"
+      "version": "1.1.4"
     },
     {
       "name": "site",
@@ -9601,8 +9779,8 @@
       "manifest": "site/package.json",
       "name": "@mcptoolshop/site-theme",
       "purl": "pkg:npm/%40mcptoolshop/site-theme",
-      "range": "^2.2.0",
-      "version": "2.2.0",
+      "range": "^2.4.1",
+      "version": "2.4.1",
       "versionFrom": "site/package-lock.json"
     },
     {
@@ -9657,11 +9835,11 @@
       "name": "@mcptoolshop/brand",
       "purl": "pkg:npm/%40mcptoolshop/brand",
       "repository": "https://github.com/mcp-tool-shop-org/brand",
-      "version": "1.1.3"
+      "version": "1.1.4"
     }
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 61,
+  "testFiles": 62,
   "unassigned": []
 }
