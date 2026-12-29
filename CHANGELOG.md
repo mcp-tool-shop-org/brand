@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.4] - 2026-12-29
+
+### Fixed — security, performance & accessibility
+
+- **Model viewer hex validation & WCAG 2.2 AA accessibility (`#145`).** Enforced strict `HEX_COLOUR` legend-key validation in `src/model-view.ts`, added defense-in-depth hex validation plus contrast, focus-ring, and ARIA live-region fixes in `site/src/pages/[slug]/view.astro`, added `tests/model-viewer-security-a11y.test.ts`, and closed high-severity `site/` audit overrides (`0` vulnerabilities).
+- **Bounded remote audit, batched history hashing & resume path confinement (`#146`).** Replaced unbounded remote audit fan-out with a bounded concurrency pool + single-slug preflight, switched `brand history` to a single streaming `git cat-file --batch` blob hasher, and hardened `migrate --resume` with journal validation, canonical `opts.repos` confinement, and symlink refusal.
+- **Async streaming SHA-256 manifest updates & site theme (`#147`).** Switched manifest generate/verify to async directory traversal with bounded streaming SHA-256 hashing, added incremental `updateManifestForSlug` with no-op `runAddGallery` skipping, and upgraded `site/` to `@mcptoolshop/site-theme@^2.4.1`.
+
+### Added — logos
+
+- Added canonical brand marks for `colab-compute` (`#141`), `dogfood-jazz-sessions` (`#142`), `dogfood-vocals` (`#143`), and `sensor-dramaturg` (`#144`).
+
 ## [1.1.3] - 2026-12-11
 
 ### Fixed — logos & sync integrity
