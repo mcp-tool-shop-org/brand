@@ -47,7 +47,7 @@ export async function runVerify(opts: VerifyOptions): Promise<void> {
       process.stderr.write(chalk.dim(`  Verifying ${label}...\n`));
     }
 
-    const result = verifyManifest(opts.manifest, opts.logos);
+    const result = await verifyManifest(opts.manifest, opts.logos);
 
     if (opts.json) {
       const out: VerifyJsonResult = {

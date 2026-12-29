@@ -399,18 +399,18 @@ describe('Property-based fuzz suite (fast-check)', () => {
       }
     });
 
-    it('generateManifest -> writeManifest -> readManifest -> verifyManifest round-trips cleanly', () => {
+    it('generateManifest -> writeManifest -> readManifest -> verifyManifest round-trips cleanly', async () => {
       const slugArb = fc.stringMatching(/^[a-z][a-z0-9-]{1,10}$/);
       const extArb = fc.constantFrom(...SUPPORTED_FORMATS.map((f) => f.ext));
 
-      fc.assert(
-        fc.property(
+      await fc.assert(
+        fc.asyncProperty(
           fc.uniqueArray(fc.tuple(slugArb, extArb, fc.string({ minLength: 1, maxLength: 32 })), {
             selector: ([slug]) => slug,
             minLength: 1,
             maxLength: 5,
           }),
-          (entries) => {
+          async (entries) => {
             const root = mkdtempSync(join(tmpdir(), 'brand-fuzz-'));
             try {
               const logosDir = join(root, 'logos');
@@ -421,12 +421,12 @@ describe('Property-based fuzz suite (fast-check)', () => {
                 mkdirSync(slugDir, { recursive: true });
                 writeFileSync(join(slugDir, `readme.${ext}`), body, 'utf-8');
               }
-              const generated = generateManifest(logosDir);
+              const generated = await generateManifest(logosDir);
               writeManifest(generated, manifestPath);
               const readBack = readManifest(manifestPath);
               expect(Object.keys(readBack.assets)).toHaveLength(entries.length);
               expect(findMisroledModelAssets(readBack)).toEqual([]);
-              const verified = verifyManifest(manifestPath, logosDir);
+              const verified = await verifyManifest(manifestPath, logosDir);
               expect(verified.ok).toBe(true);
               expect(verified.verified).toHaveLength(entries.length);
             } finally {

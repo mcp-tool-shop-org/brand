@@ -30,7 +30,7 @@ import {
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runAddGallery, backupDirFor } from '../src/commands/add-gallery.js';
-import { readManifest, generateManifest } from '../src/manifest.js';
+import { readManifest, generateManifest, writeManifest } from '../src/manifest.js';
 
 let tempDir: string;
 let logosDir: string;
@@ -407,7 +407,7 @@ describe('runAddGallery — leftover backup dir is not adopted as a phantom gall
     mkdirSync(reservedDir, { recursive: true });
     writeFileSync(join(reservedDir, 'orphan.png'), 'leftover-image-bytes');
 
-    const manifest = generateManifest(logosDir);
+    const manifest = await generateManifest(logosDir);
     const galleryNames = new Set(
       Object.values(manifest.assets)
         .map(a => a.gallery)
@@ -700,5 +700,92 @@ describe('runAddGallery — pre-existing hand-created gallery folders are untouc
     expect(existsSync(customManifest)).toBe(true);
     expect(existsSync(manifestPath)).toBe(false);
     expect(Object.keys(readManifest(customManifest).assets)).toEqual(['logos/widget/gallery/a.png']);
+  });
+});
+
+describe('runAddGallery — incremental manifest & no-op skip (P2 9bfccaef)', () => {
+  it('leaves manifest.json untouched (same mtimeMs and raw bytes) on a no-op run when manifest.json already exists', async () => {
+    mkdirSync(join(logosDir, 'sibling-slug'), { recursive: true });
+    writeFileSync(join(logosDir, 'sibling-slug', 'readme.png'), 'sibling-logo');
+
+    seedSourceFile('a.png');
+    await runAddGallery({ slug: 'widget', sourceDir, logos: logosDir });
+
+    const beforeBytes = readFileSync(manifestPath, 'utf-8');
+    const beforeMtime = statSync(manifestPath).mtimeMs;
+
+    await new Promise(r => setTimeout(r, 25));
+
+    // Re-run with unchanged sourceDir — nothingToDo is true and manifest.json parses cleanly.
+    await runAddGallery({ slug: 'widget', sourceDir, logos: logosDir });
+
+    expect(statSync(manifestPath).mtimeMs).toBe(beforeMtime);
+    expect(readFileSync(manifestPath, 'utf-8')).toBe(beforeBytes);
+  });
+
+  it('still bootstraps manifest.json via full fallback on a no-op gallery state when manifest.json is missing', async () => {
+    mkdirSync(join(logosDir, 'sibling-slug'), { recursive: true });
+    writeFileSync(join(logosDir, 'sibling-slug', 'readme.png'), 'sibling-logo');
+
+    seedSourceFile('a.png');
+    await runAddGallery({ slug: 'widget', sourceDir, logos: logosDir });
+    rmSync(manifestPath, { force: true });
+    expect(existsSync(manifestPath)).toBe(false);
+
+    // Gallery files on disk match sourceDir (nothingToDo === true), but manifest.json is missing.
+    await runAddGallery({ slug: 'widget', sourceDir, logos: logosDir });
+
+    expect(existsSync(manifestPath)).toBe(true);
+    const rebuilt = readManifest(manifestPath);
+    const fresh = await generateManifest(logosDir);
+    expect(JSON.stringify(rebuilt.assets)).toBe(JSON.stringify(fresh.assets));
+  });
+
+  it('fails loudly with exit 2 (ManifestParseError) and never overwrites a corrupt manifest.json', async () => {
+    seedSourceFile('a.png');
+    await runAddGallery({ slug: 'widget', sourceDir, logos: logosDir });
+
+    const corruptPayload = '{ corrupt-manifest-json';
+    writeFileSync(manifestPath, corruptPayload, 'utf-8');
+
+    // Both no-op and changed runs must refuse to overwrite corrupt manifest.json.
+    await expectExit(2, () => runAddGallery({ slug: 'widget', sourceDir, logos: logosDir }));
+    expect(readFileSync(manifestPath, 'utf-8')).toBe(corruptPayload);
+
+    seedSourceFile('b.png');
+    await expectExit(2, () => runAddGallery({ slug: 'widget', sourceDir, logos: logosDir }));
+    expect(readFileSync(manifestPath, 'utf-8')).toBe(corruptPayload);
+  });
+
+  it('produces byte-identical assets to fresh generateManifest without re-hashing unrelated slugs', async () => {
+    for (const slug of ['alpha', 'widget', 'widget-pro', 'zeta']) {
+      mkdirSync(join(logosDir, slug), { recursive: true });
+      writeFileSync(join(logosDir, slug, 'readme.png'), `primary-${slug}`);
+    }
+    writeManifest(await generateManifest(logosDir), manifestPath);
+
+    // Mutate widget's gallery and compare incremental manifest.assets against a fresh full scan.
+    seedSourceFile('view-1.png', 'img-1');
+    seedSourceFile('view-2.webp', 'img-2');
+    await runAddGallery({ slug: 'widget', sourceDir, logos: logosDir, galleryName: 'turnarounds' });
+
+    const incremental = readManifest(manifestPath);
+    const fresh = await generateManifest(logosDir);
+    expect(JSON.stringify(incremental.assets)).toBe(JSON.stringify(fresh.assets));
+
+    // Sentinel proof that unrelated slugs are not re-hashed on a subsequent widget mutation:
+    // plant a sentinel hash on alpha in manifest.json without running full `brand manifest`,
+    // mutate widget again, and confirm alpha's stored entry was NOT re-hashed from disk.
+    const seeded = readManifest(manifestPath);
+    const sentinelHash = 'sha256:' + 'f'.repeat(64);
+    seeded.assets['logos/alpha/readme.png']!.hash = sentinelHash;
+    writeManifest(seeded, manifestPath);
+
+    seedSourceFile('view-3.png', 'img-3');
+    await runAddGallery({ slug: 'widget', sourceDir, logos: logosDir, galleryName: 'turnarounds' });
+
+    const afterSecondUpdate = readManifest(manifestPath);
+    expect(afterSecondUpdate.assets['logos/alpha/readme.png']?.hash).toBe(sentinelHash);
+    expect(afterSecondUpdate.assets['logos/widget/turnarounds/view-3.png']).toBeDefined();
   });
 });

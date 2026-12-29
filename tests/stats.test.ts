@@ -108,7 +108,7 @@ function seedGallery(slug: string, gallery: string, files: string[]): void {
 describe('runStats (--json)', () => {
   it('manifestEntries equals the asset count in the manifest', async () => {
     seedLogos({ alpha: 'png', beta: 'jpg' });
-    const manifest = generateManifest(logosDir);
+    const manifest = await generateManifest(logosDir);
     writeManifest(manifest, manifestPath);
 
     // sanity: manifest has exactly 2 assets
@@ -124,7 +124,7 @@ describe('runStats (--json)', () => {
 
   it('manifestEntries reflects a 5-asset manifest correctly', async () => {
     seedLogos({ a: 'png', b: 'jpg', c: 'jpeg', d: 'svg', e: 'webp' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: true });
     const out = parseJsonOutput();
@@ -135,7 +135,7 @@ describe('runStats (--json)', () => {
 
   it('reports formats keyed by .ext', async () => {
     seedLogos({ p: 'png', j: 'jpg' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: true });
     const out = parseJsonOutput();
@@ -146,7 +146,7 @@ describe('runStats (--json)', () => {
 
   it('emits an empty missing[] when manifest and disk are in sync', async () => {
     seedLogos({ alpha: 'png' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: true });
     const out = parseJsonOutput();
@@ -158,7 +158,7 @@ describe('runStats (--json)', () => {
   it('detects untracked slugs (on disk, not in manifest)', async () => {
     seedLogos({ alpha: 'png' });
     // write manifest now (only alpha)
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
     // then add a new slug to disk
     mkdirSync(join(logosDir, 'beta'), { recursive: true });
     writeFileSync(join(logosDir, 'beta', 'readme.png'), 'fake-png-beta');
@@ -172,7 +172,7 @@ describe('runStats (--json)', () => {
 
   it('detects missing slugs (in manifest, not on disk)', async () => {
     seedLogos({ alpha: 'png', beta: 'png' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
     // remove beta from disk after manifest was written
     rmSync(join(logosDir, 'beta'), { recursive: true, force: true });
 
@@ -193,7 +193,7 @@ describe('runStats (--json)', () => {
   it('does not report a gallery-only slug (no primary readme) as missing from disk', async () => {
     seedLogos({ alpha: 'png' });
     seedGallery('gallery-only', 'turnarounds', ['a.png']);
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: true });
     const out = parseJsonOutput();
@@ -207,7 +207,7 @@ describe('runStats (--json)', () => {
   // base silently missed this too.
   it('detects a gallery-only slug as untracked when it is on disk but not yet in the manifest', async () => {
     seedLogos({ alpha: 'png' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
     // Add a gallery-only slug to disk AFTER the manifest was written.
     seedGallery('new-gallery-only', 'turnarounds', ['a.png']);
 
@@ -223,7 +223,7 @@ describe('runStats (--json)', () => {
   // file's own "in sync" success condition (missing/untracked both empty).
   it('includes ok:true in the JSON shape when disk and manifest are in sync', async () => {
     seedLogos({ alpha: 'png' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: true });
     const out = parseJsonOutput();
@@ -233,7 +233,7 @@ describe('runStats (--json)', () => {
 
   it('includes ok:false in the JSON shape when there is missing/untracked drift', async () => {
     seedLogos({ alpha: 'png', beta: 'png' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
     rmSync(join(logosDir, 'beta'), { recursive: true, force: true });
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: true });
@@ -245,7 +245,7 @@ describe('runStats (--json)', () => {
   it('extracts slugs without backslashes (cross-platform safe)', async () => {
     // pins F-CORE-002 — slugs must be normalised from \ to /
     seedLogos({ 'cross-platform-slug': 'png' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: true });
     const out = parseJsonOutput();
@@ -318,7 +318,7 @@ describe('runStats (--json)', () => {
   it('reports primaryCount / galleryCount / galleries in JSON', async () => {
     seedLogos({ alpha: 'png' });
     seedGallery('alpha', 'turnarounds', ['a.png', 'b.png']);
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: true });
     const out = parseJsonOutput();
@@ -348,7 +348,7 @@ describe('runStats (--json)', () => {
     const spec: Record<string, string> = {};
     for (let i = 0; i < 15; i++) spec[`s${i.toString().padStart(2, '0')}`] = 'png';
     seedLogos(spec);
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
     // wipe disk
     rmSync(logosDir, { recursive: true, force: true });
     mkdirSync(logosDir, { recursive: true });
@@ -364,7 +364,7 @@ describe('runStats (--json)', () => {
 describe('runStats (human output)', () => {
   it('prints logo count and manifest entries lines', async () => {
     seedLogos({ alpha: 'png', beta: 'jpg' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: false });
     const joined = stdout.join('\n');
@@ -375,7 +375,7 @@ describe('runStats (human output)', () => {
 
   it("reports 'in sync' when manifest matches disk", async () => {
     seedLogos({ alpha: 'png' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: false });
     const joined = stdout.join('\n');
@@ -391,7 +391,7 @@ describe('runStats (human output)', () => {
   // caveat is one stray edit away from being "tidied up" again.
   it("qualifies 'in sync' with what it does not check, and names the command that does", async () => {
     seedLogos({ alpha: 'png' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: false });
     const joined = stdout.join('\n');
@@ -402,7 +402,7 @@ describe('runStats (human output)', () => {
   // The caveat is human-mode only. --json must stay exactly one document.
   it('does not leak the reconciliation caveat into --json output', async () => {
     seedLogos({ alpha: 'png' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: true });
     const joined = stdout.join('\n');
@@ -413,7 +413,7 @@ describe('runStats (human output)', () => {
   it('prints the Primary/Gallery split when galleries exist (brand-core-04)', async () => {
     seedLogos({ alpha: 'png' });
     seedGallery('alpha', 'turnarounds', ['a.png', 'b.png']);
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: false });
     const joined = stdout.join('\n');
@@ -424,7 +424,7 @@ describe('runStats (human output)', () => {
 
   it('omits the split for a gallery-free registry', async () => {
     seedLogos({ alpha: 'png' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: false });
     const joined = stdout.join('\n');
@@ -438,7 +438,7 @@ describe('runStats (human output)', () => {
   // listings while keeping the count-bearing summary line.
   it('--quiet suppresses itemized missing/untracked slug lines but keeps the summary count line', async () => {
     seedLogos({ alpha: 'png', beta: 'png' });
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
     rmSync(join(logosDir, 'beta'), { recursive: true, force: true });
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: false, quiet: true });
@@ -453,7 +453,7 @@ describe('runStats (human output)', () => {
   it('--quiet suppresses the verbose per-gallery breakdown even when --verbose is also set', async () => {
     seedLogos({ alpha: 'png' });
     seedGallery('alpha', 'turnarounds', ['a.png', 'b.png']);
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     await runStats({ logos: logosDir, manifest: manifestPath, json: false, verbose: true, quiet: true });
     const joined = stdout.join('\n');

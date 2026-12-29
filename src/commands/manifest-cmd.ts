@@ -49,7 +49,7 @@ export async function runManifest(opts: ManifestOptions): Promise<void> {
     return;
   }
 
-  const current = generateManifest(opts.logos);
+  const current = await generateManifest(opts.logos);
 
   if (opts.check) {
     // CI mode: fail if manifest would change.
