@@ -11,7 +11,7 @@
   "dependencies": {
     "@astrojs/starlight": "^0.43.2",
     "@google/model-viewer": "^4.4.0",
-    "@mcptoolshop/site-theme": "^2.2.0",
+    "@mcptoolshop/site-theme": "^2.4.1",
     "astro": "^7.3.5",
     "tailwindcss": "^4.3.5",
     "zod": "^4.4.3",
