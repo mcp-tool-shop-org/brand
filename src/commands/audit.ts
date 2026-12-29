@@ -41,6 +41,11 @@ interface AuditOptions {
    * exists purely for dependency injection / testability.
    */
   fetchImpl?: FetchLike;
+  /**
+   * Maximum number of concurrent per-slug checks in `--remote` mode after the
+   * first slug preflight probe. Must be a positive integer >= 1. Defaults to 8.
+   */
+  concurrency?: number;
 }
 
 interface AuditIssue {
@@ -186,6 +191,9 @@ const GITHUB_API_BASE = 'https://api.github.com';
 /** Per-request network timeout. GitHub's own API is fast; this bounds a hung
  *  connection so one bad repo can't stall the whole audit indefinitely. */
 const DEFAULT_REMOTE_TIMEOUT_MS = 15_000;
+
+/** Default bounded concurrency for `--remote` per-slug checks after preflight. */
+const DEFAULT_REMOTE_CONCURRENCY = 8;
 
 /** Read GH_TOKEN or GITHUB_TOKEN from the environment (GH_TOKEN first, matching `gh` CLI's own precedence). */
 function resolveGithubToken(): string | undefined {
@@ -593,6 +601,238 @@ function runReadmeChecks(
   }
 }
 
+interface RemoteSlugOutcome {
+  issues: AuditIssue[];
+  inspected: number;
+  skippedNoClone: number;
+  renamed: number;
+  archived: number;
+  notFound: number;
+  rateLimited: boolean;
+  rateLimitResetAt: string | null;
+  skippedDueToRateLimit: number;
+}
+
+function makeSkippedRateLimitOutcome(): RemoteSlugOutcome {
+  return {
+    issues: [],
+    inspected: 0,
+    skippedNoClone: 1,
+    renamed: 0,
+    archived: 0,
+    notFound: 0,
+    rateLimited: false,
+    rateLimitResetAt: null,
+    skippedDueToRateLimit: 1,
+  };
+}
+
+/**
+ * Pure async helper for checking a single slug in `--remote` mode. Returns a
+ * structured outcome instead of mutating shared runAudit counters/arrays so
+ * concurrent workers can fold results back in deterministic `slugDirs` order.
+ */
+async function auditRemoteSlug(
+  slug: string,
+  orgs: string[],
+  fetchFn: FetchLike,
+  token: string,
+  opts: AuditOptions,
+  manifest: Manifest | null,
+  logosDir: string,
+  isRateLimited: () => boolean,
+): Promise<RemoteSlugOutcome> {
+  const status = await checkRepoAcrossOrgs(slug, orgs, fetchFn, token, DEFAULT_REMOTE_TIMEOUT_MS);
+
+  if (status.kind === 'rate-limited') {
+    return {
+      issues: [],
+      inspected: 0,
+      skippedNoClone: 1,
+      renamed: 0,
+      archived: 0,
+      notFound: 0,
+      rateLimited: true,
+      rateLimitResetAt: status.resetAt,
+      skippedDueToRateLimit: 1,
+    };
+  }
+
+  if (status.kind === 'renamed') {
+    return {
+      issues: [{
+        repo: slug,
+        file: '-',
+        issue: 'org-repo-renamed',
+        detail: `Registry slug "${slug}" now resolves to "${status.newFullName}" via GitHub's rename redirect — this is a move, not a deletion.`,
+        severity: ISSUE_SEVERITY['org-repo-renamed'],
+        fix: fixHintFor('org-repo-renamed', { slug, brandUrl: '', newName: status.newFullName }),
+      }],
+      inspected: 0,
+      skippedNoClone: 1,
+      renamed: 1,
+      archived: 0,
+      notFound: 0,
+      rateLimited: false,
+      rateLimitResetAt: null,
+      skippedDueToRateLimit: 0,
+    };
+  }
+
+  if (status.kind === 'not-found') {
+    return {
+      issues: [{
+        repo: slug,
+        file: '-',
+        issue: 'org-repo-not-found',
+        detail: `No repo named "${slug}" found in ${orgs.join(', ')} (checked as both an exact match and via rename-redirect) — deleted, private, or living outside the checked org(s).`,
+        severity: ISSUE_SEVERITY['org-repo-not-found'],
+        fix: fixHintFor('org-repo-not-found', { slug, brandUrl: '' }),
+      }],
+      inspected: 0,
+      skippedNoClone: 1,
+      renamed: 0,
+      archived: 0,
+      notFound: 1,
+      rateLimited: false,
+      rateLimitResetAt: null,
+      skippedDueToRateLimit: 0,
+    };
+  }
+
+  if (status.kind === 'failed') {
+    // brand-core-03's precedent (one unreadable local README must not
+    // abort the run) applies identically here: one repo's network
+    // failure is a finding, not a run-ending exception.
+    return {
+      issues: [{
+        repo: slug,
+        file: '-',
+        issue: 'remote-fetch-failed',
+        detail: `Could not confirm repo status for "${slug}": ${status.message}`,
+        severity: ISSUE_SEVERITY['remote-fetch-failed'],
+        fix: fixHintFor('remote-fetch-failed', { slug, brandUrl: '' }),
+      }],
+      inspected: 0,
+      skippedNoClone: 1,
+      renamed: 0,
+      archived: 0,
+      notFound: 0,
+      rateLimited: false,
+      rateLimitResetAt: null,
+      skippedDueToRateLimit: 0,
+    };
+  }
+
+  // status.kind === 'live'
+  if (status.archived) {
+    return {
+      issues: [{
+        repo: slug,
+        file: '-',
+        issue: 'org-repo-archived',
+        detail: `Repo "${status.org}/${slug}" is archived.`,
+        severity: ISSUE_SEVERITY['org-repo-archived'],
+        fix: fixHintFor('org-repo-archived', { slug, brandUrl: '' }),
+      }],
+      inspected: 0,
+      skippedNoClone: 1,
+      renamed: 0,
+      archived: 1,
+      notFound: 0,
+      rateLimited: false,
+      rateLimitResetAt: null,
+      skippedDueToRateLimit: 0,
+    };
+  }
+
+  if (isRateLimited()) {
+    return makeSkippedRateLimitOutcome();
+  }
+
+  const readmeResult = await fetchRemoteReadme(status.org, slug, fetchFn, token, DEFAULT_REMOTE_TIMEOUT_MS);
+
+  if (readmeResult.kind === 'rate-limited') {
+    return {
+      issues: [{
+        repo: slug,
+        file: '-',
+        issue: 'remote-fetch-failed',
+        detail: `Rate limited before the README could be fetched for "${status.org}/${slug}".`,
+        severity: ISSUE_SEVERITY['remote-fetch-failed'],
+        fix: fixHintFor('remote-fetch-failed', { slug, brandUrl: '' }),
+      }],
+      inspected: 1,
+      skippedNoClone: 0,
+      renamed: 0,
+      archived: 0,
+      notFound: 0,
+      rateLimited: true,
+      rateLimitResetAt: readmeResult.resetAt,
+      skippedDueToRateLimit: 0,
+    };
+  }
+
+  if (readmeResult.kind === 'failed') {
+    return {
+      issues: [{
+        repo: slug,
+        file: '-',
+        issue: 'remote-fetch-failed',
+        detail: `Could not fetch README for "${status.org}/${slug}": ${readmeResult.message}`,
+        severity: ISSUE_SEVERITY['remote-fetch-failed'],
+        fix: fixHintFor('remote-fetch-failed', { slug, brandUrl: '' }),
+      }],
+      inspected: 1,
+      skippedNoClone: 0,
+      renamed: 0,
+      archived: 0,
+      notFound: 0,
+      rateLimited: false,
+      rateLimitResetAt: null,
+      skippedDueToRateLimit: 0,
+    };
+  }
+
+  if (readmeResult.kind === 'no-readme') {
+    return {
+      issues: [{
+        repo: slug,
+        file: '-',
+        issue: 'no-readme',
+        detail: 'No README found via the GitHub API',
+        severity: ISSUE_SEVERITY['no-readme'],
+        fix: fixHintFor('no-readme', { slug, brandUrl: '' }),
+      }],
+      inspected: 1,
+      skippedNoClone: 0,
+      renamed: 0,
+      archived: 0,
+      notFound: 0,
+      rateLimited: false,
+      rateLimitResetAt: null,
+      skippedDueToRateLimit: 0,
+    };
+  }
+
+  // readmeResult.kind === 'ok' — same per-README checks local-clone mode
+  // has always run (findLogoImgTags, indentation-trap, local-logo-ref,
+  // missing-brand-asset, multiple-logo-matches/unmanaged-gallery).
+  const slugIssues: AuditIssue[] = [];
+  runReadmeChecks(slug, readmeResult.name, readmeResult.content, opts, manifest, logosDir, slugIssues);
+  return {
+    issues: slugIssues,
+    inspected: 1,
+    skippedNoClone: 0,
+    renamed: 0,
+    archived: 0,
+    notFound: 0,
+    rateLimited: false,
+    rateLimitResetAt: null,
+    skippedDueToRateLimit: 0,
+  };
+}
+
 export async function runAudit(opts: AuditOptions): Promise<void> {
   const logosDir = opts.logos;
   const issues: AuditIssue[] = [];
@@ -659,6 +899,7 @@ export async function runAudit(opts: AuditOptions): Promise<void> {
   // asserted at each read site, rather than a placeholder value, so there's
   // no fake "empty" FetchLike sitting around that could be called by accident.
   let fetchFn: FetchLike | undefined;
+  let remoteConcurrency = DEFAULT_REMOTE_CONCURRENCY;
   if (opts.remote) {
     const resolvedToken = resolveGithubToken();
     if (!resolvedToken) {
@@ -684,6 +925,19 @@ export async function runAudit(opts: AuditOptions): Promise<void> {
       process.exitCode = 2;
       return;
     }
+
+    const rawConcurrency = opts.concurrency ?? DEFAULT_REMOTE_CONCURRENCY;
+    if (!Number.isInteger(rawConcurrency) || rawConcurrency < 1) {
+      const message = `--concurrency must be a positive integer (got "${String(opts.concurrency)}").`;
+      if (opts.json) {
+        process.stdout.write(JSON.stringify({ ok: false, error: 'bad-flag', flag: '--concurrency', message }, null, 2) + '\n');
+      } else {
+        console.error(chalk.red(`\n  ✗ ${message}\n`));
+      }
+      process.exitCode = 2;
+      return;
+    }
+    remoteConcurrency = rawConcurrency;
 
     fetchFn = opts.fetchImpl ?? (globalThis.fetch as unknown as FetchLike);
   }
@@ -731,181 +985,112 @@ export async function runAudit(opts: AuditOptions): Promise<void> {
   // Get all logo slugs (include dot-prefixed dirs so .legacy/ etc. are visible to audit)
   const slugDirs = globSync('*/', { cwd: logosDir, dot: true }).map(d => d.replace(/\/$/, ''));
 
-  for (const slug of slugDirs) {
-    // F-FEAT-audit-remote — once rate-limited, every remaining slug is
-    // counted as skipped without issuing another request ("don't hammer").
-    if (opts.remote && rateLimited) {
-      skippedNoClone++;
-      skippedDueToRateLimit++;
-      continue;
+  if (opts.remote) {
+    const outcomes: Array<RemoteSlugOutcome | undefined> = new Array(slugDirs.length);
+    const isRateLimited = () => rateLimited;
+
+    // Preflight the first slug singly so an already-exhausted token fails
+    // after exactly 1 request instead of fanning out a full worker pool.
+    if (slugDirs.length > 0) {
+      const firstOutcome = await auditRemoteSlug(
+        slugDirs[0]!, orgs, fetchFn!, token, opts, manifest, logosDir, isRateLimited,
+      );
+      outcomes[0] = firstOutcome;
+      if (firstOutcome.rateLimited) {
+        rateLimited = true;
+      }
     }
 
-    if (opts.remote) {
-      const status = await checkRepoAcrossOrgs(slug, orgs, fetchFn!, token, DEFAULT_REMOTE_TIMEOUT_MS);
-
-      if (status.kind === 'rate-limited') {
-        rateLimited = true;
-        rateLimitResetAt = status.resetAt;
-        skippedNoClone++;
-        skippedDueToRateLimit++;
-        continue;
+    if (rateLimited) {
+      for (let i = 1; i < slugDirs.length; i++) {
+        outcomes[i] = makeSkippedRateLimitOutcome();
       }
+    } else if (slugDirs.length > 1) {
+      const workerCount = Math.min(remoteConcurrency, slugDirs.length - 1);
+      let nextIndex = 1;
+      const worker = async (): Promise<void> => {
+        while (true) {
+          const i = nextIndex++;
+          if (i >= slugDirs.length) return;
+          if (rateLimited) {
+            outcomes[i] = makeSkippedRateLimitOutcome();
+            continue;
+          }
+          const outcome = await auditRemoteSlug(
+            slugDirs[i]!, orgs, fetchFn!, token, opts, manifest, logosDir, isRateLimited,
+          );
+          outcomes[i] = outcome;
+          if (outcome.rateLimited) {
+            rateLimited = true;
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: workerCount }, () => worker()));
+    }
 
-      if (status.kind === 'renamed') {
-        renamedCount++;
-        skippedNoClone++;
-        issues.push({
-          repo: slug,
-          file: '-',
-          issue: 'org-repo-renamed',
-          detail: `Registry slug "${slug}" now resolves to "${status.newFullName}" via GitHub's rename redirect — this is a move, not a deletion.`,
-          severity: ISSUE_SEVERITY['org-repo-renamed'],
-          fix: fixHintFor('org-repo-renamed', { slug, brandUrl: '', newName: status.newFullName }),
-        });
-        continue;
+    // Fold outcomes in exact slugDirs index order for deterministic JSON and
+    // human-readable output regardless of network completion order.
+    for (const outcome of outcomes) {
+      if (!outcome) continue;
+      inspected += outcome.inspected;
+      skippedNoClone += outcome.skippedNoClone;
+      renamedCount += outcome.renamed;
+      archivedCount += outcome.archived;
+      notFoundCount += outcome.notFound;
+      skippedDueToRateLimit += outcome.skippedDueToRateLimit;
+      issues.push(...outcome.issues);
+      if (outcome.rateLimited && rateLimitResetAt === null) {
+        rateLimitResetAt = outcome.rateLimitResetAt;
       }
-
-      if (status.kind === 'not-found') {
-        notFoundCount++;
-        skippedNoClone++;
-        issues.push({
-          repo: slug,
-          file: '-',
-          issue: 'org-repo-not-found',
-          detail: `No repo named "${slug}" found in ${orgs.join(', ')} (checked as both an exact match and via rename-redirect) — deleted, private, or living outside the checked org(s).`,
-          severity: ISSUE_SEVERITY['org-repo-not-found'],
-          fix: fixHintFor('org-repo-not-found', { slug, brandUrl: '' }),
-        });
-        continue;
-      }
-
-      if (status.kind === 'failed') {
-        // brand-core-03's precedent (one unreadable local README must not
-        // abort the run) applies identically here: one repo's network
-        // failure is a finding, not a run-ending exception.
-        skippedNoClone++;
-        issues.push({
-          repo: slug,
-          file: '-',
-          issue: 'remote-fetch-failed',
-          detail: `Could not confirm repo status for "${slug}": ${status.message}`,
-          severity: ISSUE_SEVERITY['remote-fetch-failed'],
-          fix: fixHintFor('remote-fetch-failed', { slug, brandUrl: '' }),
-        });
-        continue;
-      }
-
-      // status.kind === 'live'
-      if (status.archived) {
-        archivedCount++;
-        skippedNoClone++;
-        issues.push({
-          repo: slug,
-          file: '-',
-          issue: 'org-repo-archived',
-          detail: `Repo "${status.org}/${slug}" is archived.`,
-          severity: ISSUE_SEVERITY['org-repo-archived'],
-          fix: fixHintFor('org-repo-archived', { slug, brandUrl: '' }),
-        });
-        continue;
-      }
-
+    }
+  } else {
+    for (const slug of slugDirs) {
+      // ------------------------------------------------------------------
+      // Local-clone mode (unchanged from pre-remote behavior).
+      // ------------------------------------------------------------------
+      const repoDir = join(opts.repos, slug);
+      if (!existsSync(repoDir)) { skippedNoClone++; continue; }
       inspected++;
-      const readmeResult = await fetchRemoteReadme(status.org, slug, fetchFn!, token, DEFAULT_REMOTE_TIMEOUT_MS);
 
-      if (readmeResult.kind === 'rate-limited') {
-        rateLimited = true;
-        rateLimitResetAt = readmeResult.resetAt;
-        issues.push({
-          repo: slug,
-          file: '-',
-          issue: 'remote-fetch-failed',
-          detail: `Rate limited before the README could be fetched for "${status.org}/${slug}".`,
-          severity: ISSUE_SEVERITY['remote-fetch-failed'],
-          fix: fixHintFor('remote-fetch-failed', { slug, brandUrl: '' }),
-        });
-        continue;
-      }
+      // Find README files
+      const readmes = globSync('README*.md', { cwd: repoDir });
 
-      if (readmeResult.kind === 'failed') {
-        issues.push({
-          repo: slug,
-          file: '-',
-          issue: 'remote-fetch-failed',
-          detail: `Could not fetch README for "${status.org}/${slug}": ${readmeResult.message}`,
-          severity: ISSUE_SEVERITY['remote-fetch-failed'],
-          fix: fixHintFor('remote-fetch-failed', { slug, brandUrl: '' }),
-        });
-        continue;
-      }
-
-      if (readmeResult.kind === 'no-readme') {
+      if (readmes.length === 0) {
         issues.push({
           repo: slug,
           file: '-',
           issue: 'no-readme',
-          detail: 'No README found via the GitHub API',
+          detail: 'No README.md found',
           severity: ISSUE_SEVERITY['no-readme'],
           fix: fixHintFor('no-readme', { slug, brandUrl: '' }),
         });
         continue;
       }
 
-      // readmeResult.kind === 'ok' — same per-README checks local-clone mode
-      // has always run (findLogoImgTags, indentation-trap, local-logo-ref,
-      // missing-brand-asset, multiple-logo-matches/unmanaged-gallery). A live
-      // repo whose README has no brand logo surfaces here as the pre-existing
-      // 'no-logo-ref' finding — "repo exists but has no logo" falls out of
-      // reusing this function rather than needing its own issue type.
-      runReadmeChecks(slug, readmeResult.name, readmeResult.content, opts, manifest, logosDir, issues);
-      continue;
-    }
+      for (const readmeFile of readmes) {
+        const readmePath = join(repoDir, readmeFile);
+        let content: string;
+        try {
+          content = readFileSync(readmePath, 'utf-8');
+        } catch (err) {
+          // One unreadable README (EACCES, EISDIR, or a TOCTOU removal between the
+          // glob above and this read) must not vaporize the whole run and discard
+          // every finding already collected — mirror migrate.ts's per-file
+          // resilience. Record it as a blocking finding and keep walking.
+          const e = err as NodeJS.ErrnoException;
+          issues.push({
+            repo: slug,
+            file: readmeFile,
+            issue: 'readme-unreadable',
+            detail: `could not read README: ${e.message}${e.code ? ` (${e.code})` : ''}`,
+            severity: ISSUE_SEVERITY['readme-unreadable'],
+            fix: fixHintFor('readme-unreadable', { slug, brandUrl: '' }),
+          });
+          continue;
+        }
 
-    // ------------------------------------------------------------------
-    // Local-clone mode (unchanged from pre-remote behavior).
-    // ------------------------------------------------------------------
-    const repoDir = join(opts.repos, slug);
-    if (!existsSync(repoDir)) { skippedNoClone++; continue; }
-    inspected++;
-
-    // Find README files
-    const readmes = globSync('README*.md', { cwd: repoDir });
-
-    if (readmes.length === 0) {
-      issues.push({
-        repo: slug,
-        file: '-',
-        issue: 'no-readme',
-        detail: 'No README.md found',
-        severity: ISSUE_SEVERITY['no-readme'],
-        fix: fixHintFor('no-readme', { slug, brandUrl: '' }),
-      });
-      continue;
-    }
-
-    for (const readmeFile of readmes) {
-      const readmePath = join(repoDir, readmeFile);
-      let content: string;
-      try {
-        content = readFileSync(readmePath, 'utf-8');
-      } catch (err) {
-        // One unreadable README (EACCES, EISDIR, or a TOCTOU removal between the
-        // glob above and this read) must not vaporize the whole run and discard
-        // every finding already collected — mirror migrate.ts's per-file
-        // resilience. Record it as a blocking finding and keep walking.
-        const e = err as NodeJS.ErrnoException;
-        issues.push({
-          repo: slug,
-          file: readmeFile,
-          issue: 'readme-unreadable',
-          detail: `could not read README: ${e.message}${e.code ? ` (${e.code})` : ''}`,
-          severity: ISSUE_SEVERITY['readme-unreadable'],
-          fix: fixHintFor('readme-unreadable', { slug, brandUrl: '' }),
-        });
-        continue;
+        runReadmeChecks(slug, readmeFile, content, opts, manifest, logosDir, issues);
       }
-
-      runReadmeChecks(slug, readmeFile, content, opts, manifest, logosDir, issues);
     }
   }
 

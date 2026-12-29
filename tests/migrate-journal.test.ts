@@ -28,6 +28,7 @@ import {
   readdirSync,
   rmSync,
   existsSync,
+  symlinkSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -509,5 +510,151 @@ describe('migrate concurrent-run journal lock (F-4141e3e3)', () => {
     }
 
     expect(existsSync(join(reposDir, MIGRATE_LOCK_NAME))).toBe(false);
+  });
+});
+
+describe('migrate --resume journal path confinement (security)', () => {
+  it('refuses absolute external paths, .. traversals, and non-README targets in both --resume and --dry-run --resume', async () => {
+    const externalDir = join(tempDir, 'outside');
+    mkdirSync(externalDir, { recursive: true });
+    const canaryAbs = join(externalDir, 'README.md');
+    writeFileSync(canaryAbs, 'EXTERNAL CANARY ABS\n', 'utf-8');
+
+    const nonReadmeRepo = seedRepo('alpha', { 'notes.txt': 'DO NOT TOUCH\n' });
+    const nonReadmePath = join(nonReadmeRepo, 'notes.txt');
+
+    const traversalPath = join('..', 'outside', 'README.md');
+    const journalPath = join(reposDir, JOURNAL_NAME);
+    writeFileSync(
+      journalPath,
+      JSON.stringify([
+        { path: canaryAbs, original: 'OVERWRITTEN ABS\n', ts: '2026-01-01T00:00:00.000Z' },
+        { path: traversalPath, original: 'OVERWRITTEN TRAVERSAL\n', ts: '2026-01-01T00:00:00.000Z' },
+        { path: nonReadmePath, original: 'OVERWRITTEN TXT\n', ts: '2026-01-01T00:00:00.000Z' },
+      ], null, 2) + '\n',
+      'utf-8',
+    );
+
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await runMigrate({ repos: reposDir, logos: logosDir, brandBase: BRAND_BASE, dryRun: true, resume: true });
+      expect(process.exitCode).toBe(3);
+
+      process.exitCode = undefined;
+      await runMigrate({ repos: reposDir, logos: logosDir, brandBase: BRAND_BASE, dryRun: false, resume: true });
+      expect(process.exitCode).toBe(3);
+    } finally {
+      logSpy.mockRestore();
+      errSpy.mockRestore();
+      process.exitCode = undefined;
+    }
+
+    expect(readFileSync(canaryAbs, 'utf-8')).toBe('EXTERNAL CANARY ABS\n');
+    expect(readFileSync(nonReadmePath, 'utf-8')).toBe('DO NOT TOUCH\n');
+    // Rejected entries remain in journal for inspection.
+    expect(existsSync(journalPath)).toBe(true);
+    const remaining = JSON.parse(readFileSync(journalPath, 'utf-8')) as unknown[];
+    expect(remaining).toHaveLength(3);
+  });
+
+  it('refuses symlinked/junctioned targets pointing outside --repos while restoring legitimate entries', async () => {
+    const externalDir = join(tempDir, 'outside-link');
+    mkdirSync(externalDir, { recursive: true });
+    const canary = join(externalDir, 'README.md');
+    writeFileSync(canary, 'EXTERNAL SYMLINK CANARY\n', 'utf-8');
+
+    // Directory junction works on Windows without admin and behaves as a symlink on POSIX.
+    const linkRepo = join(reposDir, 'linked-repo');
+    symlinkSync(externalDir, linkRepo, process.platform === 'win32' ? 'junction' : 'dir');
+    const linkReadme = join(linkRepo, 'README.md');
+
+    const safeRepo = seedRepo('safe', { 'README.md': 'CORRUPTED\n' });
+    const safeReadme = join(safeRepo, 'README.md');
+    const safeOriginal = README_WITH_LOCAL_LOGO('safe');
+
+    const journalEntries: Array<{ path: string; original: string; ts: string }> = [
+      { path: linkReadme, original: 'ESCAPED VIA DIR LINK\n', ts: '2026-01-01T00:00:00.000Z' },
+      { path: safeReadme, original: safeOriginal, ts: '2026-01-01T00:00:00.000Z' },
+    ];
+
+    // Also test a direct file symlink when the OS allows creating one.
+    const fileLinkRepo = join(reposDir, 'file-link-repo');
+    mkdirSync(fileLinkRepo, { recursive: true });
+    const fileLinkReadme = join(fileLinkRepo, 'README.md');
+    let hasFileSymlink = false;
+    try {
+      symlinkSync(canary, fileLinkReadme, 'file');
+      hasFileSymlink = true;
+      journalEntries.push({
+        path: fileLinkReadme,
+        original: 'ESCAPED VIA FILE LINK\n',
+        ts: '2026-01-01T00:00:00.000Z',
+      });
+    } catch {
+      // Unprivileged Windows without Developer Mode may return EPERM for file symlinks.
+    }
+
+    const journalPath = join(reposDir, JOURNAL_NAME);
+    writeFileSync(journalPath, JSON.stringify(journalEntries, null, 2) + '\n', 'utf-8');
+
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await runMigrate({ repos: reposDir, logos: logosDir, brandBase: BRAND_BASE, dryRun: false, resume: true });
+      expect(process.exitCode).toBe(3);
+    } finally {
+      logSpy.mockRestore();
+      errSpy.mockRestore();
+      process.exitCode = undefined;
+    }
+
+    expect(readFileSync(canary, 'utf-8')).toBe('EXTERNAL SYMLINK CANARY\n');
+    expect(readFileSync(safeReadme, 'utf-8')).toBe(safeOriginal);
+    const remaining = JSON.parse(readFileSync(journalPath, 'utf-8')) as Array<{ path: string }>;
+    expect(remaining.map((e) => e.path)).toContain(linkReadme);
+    expect(remaining.map((e) => e.path)).not.toContain(safeReadme);
+    if (hasFileSymlink) {
+      expect(remaining.map((e) => e.path)).toContain(fileLinkReadme);
+    }
+  });
+
+  it('ignores malformed journal entries and rejects non-array journal payloads without throwing', async () => {
+    const safeRepo = seedRepo('safe', { 'README.md': 'CORRUPTED\n' });
+    const safeReadme = join(safeRepo, 'README.md');
+    const safeOriginal = README_WITH_LOCAL_LOGO('safe');
+    const journalPath = join(reposDir, JOURNAL_NAME);
+
+    writeFileSync(
+      journalPath,
+      JSON.stringify([
+        null,
+        'not-an-object',
+        [],
+        { path: '', original: 'x' },
+        { path: safeReadme, original: 12345 },
+        { path: safeReadme, original: safeOriginal },
+      ], null, 2) + '\n',
+      'utf-8',
+    );
+
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await runMigrate({ repos: reposDir, logos: logosDir, brandBase: BRAND_BASE, dryRun: false, resume: true });
+      expect(process.exitCode).toBeUndefined();
+      expect(readFileSync(safeReadme, 'utf-8')).toBe(safeOriginal);
+      expect(existsSync(journalPath)).toBe(false);
+
+      // Non-array valid JSON payload treated as corrupt and preserved.
+      writeFileSync(journalPath, JSON.stringify({ not: 'an array' }), 'utf-8');
+      await runMigrate({ repos: reposDir, logos: logosDir, brandBase: BRAND_BASE, dryRun: false, resume: true });
+      expect(existsSync(journalPath)).toBe(false);
+      expect(readdirSync(reposDir).some((n) => n.includes('.corrupt-'))).toBe(true);
+    } finally {
+      logSpy.mockRestore();
+      errSpy.mockRestore();
+      process.exitCode = undefined;
+    }
   });
 });

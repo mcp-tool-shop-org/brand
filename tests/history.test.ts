@@ -20,11 +20,26 @@
  * directly).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { execFileSync, spawn as realSpawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
-import { runHistory } from '../src/commands/history.js';
+
+const spawnTracker = vi.hoisted(() => ({ calls: [] as Array<{ cmd: string; args: readonly string[] }> }));
+
+vi.mock('node:child_process', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:child_process')>();
+  return {
+    ...actual,
+    spawn: ((cmd: string, args?: readonly string[], options?: unknown) => {
+      spawnTracker.calls.push({ cmd, args: args ?? [] });
+      return (actual.spawn as (...a: unknown[]) => ReturnType<typeof realSpawn>)(cmd, args, options);
+    }) as typeof actual.spawn,
+  };
+});
+
+import { hashAtRefs, runHistory } from '../src/commands/history.js';
 
 let tempDir: string;
 let logosDir: string;
@@ -41,6 +56,7 @@ beforeEach(() => {
 
   stdout = [];
   stderr = [];
+  spawnTracker.calls.length = 0;
   process.exitCode = undefined;
 
   logSpy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
@@ -339,5 +355,88 @@ describe('runHistory', () => {
     await runHistory({ slug: 'valid', gallery: 'bad\x00gallery', logos: logosDir, json: true });
     expect(process.exitCode).toBe(2);
     expect(parseJsonOutput().error).toBe('invalid-gallery');
+  });
+
+  it('batches multi-file commits, binary blobs, renames, missing parents, and empty commits in a single git cat-file --batch call', async () => {
+    initGitRepo(tempDir);
+    const bin1 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff, 0x80, 0xfe]);
+    const bin2 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02, 0x03, 0x04, 0x0a]);
+    const emptyBuf = Buffer.alloc(0);
+    const shaOf = (buf: Buffer) => `sha256:${createHash('sha256').update(buf).digest('hex')}`;
+
+    mkdirSync(join(logosDir, 'batch'), { recursive: true });
+    writeFileSync(join(logosDir, 'batch', 'readme.png'), bin1);
+    writeFileSync(join(logosDir, 'batch', 'empty.png'), emptyBuf);
+    git(tempDir, ['add', '-A']);
+    git(tempDir, ['commit', '-q', '-m', 'Add multiple files including binary and empty']);
+
+    // Empty commit (no file changes)
+    git(tempDir, ['commit', '-q', '--allow-empty', '-m', 'Empty commit']);
+
+    // Rename + modify in same repo
+    writeFileSync(join(logosDir, 'batch', 'renamed.png'), bin1);
+    rmSync(join(logosDir, 'batch', 'readme.png'));
+    writeFileSync(join(logosDir, 'batch', 'empty.png'), bin2);
+    git(tempDir, ['add', '-A']);
+    git(tempDir, ['commit', '-q', '-m', 'Rename readme and populate empty']);
+
+    spawnTracker.calls.length = 0;
+    await runHistory({ slug: 'batch', logos: logosDir, json: true });
+
+    expect(process.exitCode).toBeUndefined();
+    const batchSpawns = spawnTracker.calls.filter(
+      (c) => c.cmd === 'git' && c.args[0] === 'cat-file' && c.args[1] === '--batch',
+    );
+    expect(batchSpawns).toHaveLength(1);
+
+    const out = parseJsonOutput();
+    expect(out.ok).toBe(true);
+    expect(out.count).toBe(2);
+
+    const renameCommit = out.entries![0]!;
+    const renamedChange = renameCommit.changes.find((c) => c.file === 'logos/batch/renamed.png');
+    expect(renamedChange?.status).toBe('changed');
+    expect(renamedChange?.before).toBe(shaOf(bin1));
+    expect(renamedChange?.after).toBe(shaOf(bin1));
+
+    const updatedChange = renameCommit.changes.find((c) => c.file === 'logos/batch/empty.png');
+    expect(updatedChange?.status).toBe('changed');
+    expect(updatedChange?.before).toBe(shaOf(emptyBuf));
+    expect(updatedChange?.after).toBe(shaOf(bin2));
+
+    const addCommit = out.entries![1]!;
+    expect(addCommit.changes.find((c) => c.file === 'logos/batch/readme.png')?.after).toBe(shaOf(bin1));
+    expect(addCommit.changes.find((c) => c.file === 'logos/batch/empty.png')?.after).toBe(shaOf(emptyBuf));
+  });
+
+  it('hashAtRefs returns empty Map without spawning for empty specs, deduplicates, and maps missing/non-blob entries to null without drifting alignment', async () => {
+    initGitRepo(tempDir);
+    const bin = Buffer.from([0x00, 0x01, 0xfe, 0xff, 0x0a, 0x0d, 0x80]);
+    mkdirSync(join(logosDir, 'direct'), { recursive: true });
+    writeFileSync(join(logosDir, 'direct', 'a.png'), bin);
+    git(tempDir, ['add', '-A']);
+    git(tempDir, ['commit', '-q', '-m', 'Add binary']);
+
+    spawnTracker.calls.length = 0;
+    const emptyRes = await hashAtRefs(logosDir, []);
+    expect(emptyRes.size).toBe(0);
+    expect(spawnTracker.calls).toHaveLength(0);
+
+    const res = await hashAtRefs(logosDir, [
+      'HEAD:logos/direct/a.png',
+      'HEAD:logos/direct/a.png', // duplicate
+      'HEAD^:logos/direct/a.png', // missing parent
+      'HEAD^{tree}', // non-blob object (must skip size+1 bytes cleanly)
+      'HEAD:logos/direct/missing.png', // missing file
+      'HEAD:logos/direct/a.png', // duplicate after non-blob
+    ]);
+
+    expect(spawnTracker.calls).toHaveLength(1);
+    expect(res.get('HEAD:logos/direct/a.png')).toBe(
+      `sha256:${createHash('sha256').update(bin).digest('hex')}`,
+    );
+    expect(res.get('HEAD^:logos/direct/a.png')).toBeNull();
+    expect(res.get('HEAD^{tree}')).toBeNull();
+    expect(res.get('HEAD:logos/direct/missing.png')).toBeNull();
   });
 });
