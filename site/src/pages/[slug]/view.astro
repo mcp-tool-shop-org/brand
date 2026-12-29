@@ -30,6 +30,7 @@ const channels = view.channels.map((c) => ({
   url: `${modelBase}/${c.texture}`,
 }));
 const initial = channels[0];
+const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
 ---
 
 <BaseLayout
@@ -49,6 +50,7 @@ const initial = channels[0];
     <div class="mt-6 rounded-lg border border-white/10 overflow-hidden">
       <model-viewer
         id="mv"
+        tabindex="-1"
         src={`${modelBase}/${view.asset}`}
         alt={view.subject ?? `3D model for ${slug}`}
         camera-controls
@@ -58,17 +60,20 @@ const initial = channels[0];
         shadow-intensity="0"
         environment-image="neutral"
         tone-mapping="none"
+        class="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         style="width:100%;aspect-ratio:4/3;background:#0b0b0e;"
         data-channels={JSON.stringify(channels.map((c) => ({
           id: c.id,
+          label: c.label,
           url: c.url,
           filter: c.filter,
           categorical: c.categorical,
           caption: c.caption ?? '',
+          legend: c.legend ? Object.values(c.legend) : [],
         })))}
       >
         <button slot="poster" id="reveal-btn"
-          class="w-full h-full flex items-center justify-center text-sm opacity-80">
+          class="w-full h-full flex items-center justify-center text-sm opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
           Load 3D model
         </button>
       </model-viewer>
@@ -81,7 +86,7 @@ const initial = channels[0];
           type="button"
           data-channel={c.id}
           aria-pressed={i === 0 ? 'true' : 'false'}
-          class="channel-btn rounded border border-white/15 px-3 py-1.5 text-sm"
+          class="channel-btn rounded border border-[color:var(--color-edge-interactive,#71717a)] px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         >
           {c.label}
           {c.categorical && <span class="ml-1.5 opacity-50 text-xs">exact</span>}
@@ -89,8 +94,8 @@ const initial = channels[0];
       ))}
     </div>
 
-    <p id="caption" class="mt-3 text-sm opacity-75 min-h-[1.5rem]">{initial?.caption ?? ''}</p>
-    <p id="mv-status" class="mt-1 text-xs opacity-50" role="status"></p>
+    <p id="caption" class="mt-3 text-sm opacity-75 min-h-[1.5rem]" aria-live="polite" aria-atomic="true">{initial?.caption ?? ''}</p>
+    <p id="mv-status" class="mt-1 text-xs text-dim" role="status"></p>
 
     <!-- Legend, per channel, when the subject declared one. -->
     {channels.some((c) => c.legend) && (
@@ -99,13 +104,16 @@ const initial = channels[0];
           <div class="legend mt-2 hidden" data-legend-for={c.id}>
             <div class="text-xs uppercase tracking-wide opacity-50">{c.label}</div>
             <ul class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              {Object.entries(c.legend!).map(([colour, meaning]) => (
-                <li class="flex items-center gap-2">
-                  <span class="inline-block h-3 w-3 rounded-sm border border-white/20"
-                        style={`background:${colour}`}></span>
-                  <span class="opacity-80">{meaning}</span>
-                </li>
-              ))}
+              {Object.entries(c.legend!).map(([colour, meaning]) => {
+                const safeColour = HEX_COLOUR.test(colour) ? colour : '#71717a';
+                return (
+                  <li class="flex items-center gap-2">
+                    <span class="inline-block h-3 w-3 rounded-sm border border-white/20"
+                          style={`background:${safeColour}`}></span>
+                    <span class="opacity-80">{meaning}</span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ))}
@@ -115,8 +123,8 @@ const initial = channels[0];
     {view.cameras && view.cameras.length > 0 && (
       <div class="mt-5 flex flex-wrap gap-2" role="group" aria-label="Camera">
         {view.cameras.map((cam) => (
-          <button type="button" data-orbit={cam.orbit}
-                  class="camera-btn rounded border border-white/10 px-2.5 py-1 text-xs opacity-80">
+          <button type="button" data-orbit={cam.orbit} aria-pressed="false"
+                  class="camera-btn rounded border border-[color:var(--color-edge-interactive,#71717a)] px-2.5 py-1 text-xs text-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
             {cam.label}
           </button>
         ))}
@@ -159,16 +167,19 @@ const initial = channels[0];
 
   type ChannelData = {
     id: string;
+    label: string;
     url: string;
     filter: 'linear' | 'nearest';
     categorical: boolean;
     caption: string;
+    legend: string[];
   };
 
   const mv = document.getElementById('mv') as any;
   const statusEl = document.getElementById('mv-status')!;
   const captionEl = document.getElementById('caption')!;
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('.channel-btn')];
+  const cameraButtons = [...document.querySelectorAll<HTMLButtonElement>('.camera-btn')];
   const legends = [...document.querySelectorAll<HTMLElement>('.legend')];
   const channels: ChannelData[] = JSON.parse(mv.dataset.channels);
 
@@ -187,13 +198,14 @@ const initial = channels[0];
   // leaves a group of users looking at a poster that never dismisses.
   const reveal = () => {
     if (!mv.loaded) mv.dismissPoster();
+    mv.focus();
   };
   document.getElementById('reveal-btn')?.addEventListener('click', reveal);
   mv.addEventListener('pointerdown', reveal);
 
   const textureCache = new Map<string, unknown>();
 
-  async function applyChannel(id: string) {
+  async function applyChannel(id: string, userInitiated = false) {
     const ch = channels.find((c) => c.id === id);
     if (!ch || !mv.model) return;
 
@@ -202,6 +214,8 @@ const initial = channels[0];
       texture = await mv.createTexture(ch.url);
       if (!texture) {
         statusEl.textContent = `could not load channel "${id}"`;
+        statusEl.classList.remove('text-amber-400');
+        statusEl.classList.add('text-dim');
         return;
       }
       textureCache.set(ch.url, texture);
@@ -222,43 +236,66 @@ const initial = channels[0];
     // CHECK-MIP, leg two: read the filter back rather than trusting the write.
     // A declared filter that did not take is exactly the unenforceable
     // guarantee this design refuses elsewhere, so it is surfaced, not assumed.
+    const legendSummary = ch.legend.length > 0 ? ` — ${ch.legend.join(', ')}` : '';
     if (ch.categorical) {
       const s = (texture as any).sampler;
       const ok = s.minFilter === NEAREST && s.magFilter === NEAREST;
       statusEl.textContent = ok
-        ? 'categorical channel — nearest filtering verified, no mip blending'
+        ? (userInitiated
+            ? `Channel ${ch.label} active — categorical channel, nearest filtering verified, no mip blending${legendSummary}`
+            : 'categorical channel — nearest filtering verified, no mip blending')
         : `WARNING: categorical channel is filtered ${s.minFilter}/${s.magFilter}, not nearest. ` +
           'Colours shown may be blends of classes that were never measured.';
       statusEl.classList.toggle('text-amber-400', !ok);
+      statusEl.classList.toggle('text-dim', ok);
     } else {
-      statusEl.textContent = '';
+      statusEl.textContent = userInitiated
+        ? `Channel ${ch.label} active${legendSummary}`
+        : '';
       statusEl.classList.remove('text-amber-400');
+      statusEl.classList.add('text-dim');
     }
 
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.channel === id));
-    captionEl.textContent = ch.caption;
+    if (captionEl.textContent !== ch.caption) captionEl.textContent = ch.caption;
     for (const l of legends) l.classList.toggle('hidden', l.dataset.legendFor !== id);
   }
 
   for (const b of buttons) {
-    b.addEventListener('click', () => applyChannel(b.dataset.channel!));
+    b.addEventListener('click', () => applyChannel(b.dataset.channel!, true));
   }
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.camera-btn')) {
+
+  const clearCameraPressed = () => {
+    for (const cb of cameraButtons) cb.setAttribute('aria-pressed', 'false');
+  };
+  for (const b of cameraButtons) {
     b.addEventListener('click', () => {
       mv.cameraOrbit = b.dataset.orbit;
+      for (const cb of cameraButtons) cb.setAttribute('aria-pressed', String(cb === b));
+      const label = b.textContent?.trim() ?? 'preset';
+      statusEl.textContent = `Camera preset: ${label}`;
+      statusEl.classList.remove('text-amber-400');
+      statusEl.classList.add('text-dim');
     });
   }
+  mv.addEventListener('pointerdown', clearCameraPressed);
+  mv.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (!['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Escape'].includes(e.key)) {
+      clearCameraPressed();
+    }
+  });
 
   mv.addEventListener('load', () => {
     const first = channels[0];
-    if (first) applyChannel(first.id);
+    if (first) applyChannel(first.id, false);
   });
 </script>
 
 <style>
-  .channel-btn[aria-pressed='true'] {
+  .channel-btn[aria-pressed='true'],
+  .camera-btn[aria-pressed='true'] {
     background: rgb(255 255 255 / 0.12);
-    border-color: rgb(255 255 255 / 0.35);
+    border-color: #a1a1aa;
   }
   model-viewer::part(default-progress-bar) {
     background: rgb(255 255 255 / 0.4);
