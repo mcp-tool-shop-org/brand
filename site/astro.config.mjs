@@ -48,6 +48,10 @@ export default defineConfig({
         },
       ],
       customCss: ['./src/styles/starlight-custom.css'],
+      components: {
+        Search: './src/components/Search.astro',
+        MarkdownContent: './src/components/MarkdownContent.astro',
+      },
     }),
   ],
   vite: {

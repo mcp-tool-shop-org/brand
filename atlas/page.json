@@ -72,56 +72,48 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 2,
+      "added": 3,
       "assigned": 0,
-      "changed": 30,
+      "changed": 5,
       "moved": 0,
-      "parts": 6,
+      "parts": 3,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "CI now also runs tests/model-viewer-security-a11y.test.ts.",
+        "sentence": "CI now also runs tests/sync-org-logos.test.ts.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "tests/model-viewer-security-a11y.test.ts"
+          "tests/sync-org-logos.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "Release now also runs tests/model-viewer-security-a11y.test.ts.",
+        "sentence": "Release now also runs tests/sync-org-logos.test.ts.",
         "subjects": [
           ".github/workflows/release.yml",
-          "tests/model-viewer-security-a11y.test.ts"
+          "tests/sync-org-logos.test.ts"
         ]
       },
       {
         "kind": "landing",
-        "sentence": "logos/sensor-dramaturg/readme.png is now read by manifest.json.",
+        "sentence": "scripts/sync-org-logos.sh is now also read by tests/sync-org-logos.test.ts.",
         "subjects": [
-          "logos/sensor-dramaturg/readme.png",
-          "manifest.json"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "site/src/pages/[slug]/view.astro is now read by tests/model-viewer-security-a11y.test.ts.",
-        "subjects": [
-          "site/src/pages/[slug]/view.astro",
-          "tests/model-viewer-security-a11y.test.ts"
+          "scripts/sync-org-logos.sh",
+          "tests/sync-org-logos.test.ts"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "2 files added and 30 changed content, across 6 parts.",
+        "sentence": "3 files added and 5 changed content, across 3 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "26d8047ace9b110453a24f773a1f30d409da08ee",
-      "generatedAt": "2026-12-17T07:40:49.601Z"
+      "commit": "8b87d5643556898cd89eaf486303f22ae763828e",
+      "generatedAt": "2026-12-29T17:55:44.174Z"
     },
     "unchanged": false
   },
@@ -131,9 +123,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 2,
-  "commit": "8b87d5643556898cd89eaf486303f22ae763828e",
+  "commit": "7775af39e1924a2ae04f6833b8f9ac9aeabe79a2",
   "defaultBranch": "main",
-  "derived": "11 parts, mostly images (286 files) and Markdown (61); code in TypeScript (44), JavaScript (8), Astro (2), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
+  "derived": "11 parts, mostly images (286 files) and Markdown (61); code in TypeScript (45), JavaScript (8), Astro (4), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
   "doors": [
     {
       "builds": [
@@ -164,7 +156,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 23
+          "files": 24
         },
         {
           "boundary": "site",
@@ -195,11 +187,12 @@
         "tests/remove.test.ts",
         "tests/scripts.test.ts",
         "tests/stats.test.ts",
+        "tests/sync-org-logos.test.ts",
         "tests/sync.test.ts",
         "tests/verify.test.ts"
       ],
-      "runsCount": 24,
-      "runsMore": 21,
+      "runsCount": 25,
+      "runsMore": 22,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -239,7 +232,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 23
+          "files": 24
         },
         {
           "boundary": "site",
@@ -270,11 +263,12 @@
         "tests/remove.test.ts",
         "tests/scripts.test.ts",
         "tests/stats.test.ts",
+        "tests/sync-org-logos.test.ts",
         "tests/sync.test.ts",
         "tests/verify.test.ts"
       ],
-      "runsCount": 24,
-      "runsMore": 21,
+      "runsCount": 25,
+      "runsMore": 22,
       "sends": [
         "uploads dist-tarballs/* and files named at run time to the release",
         "publishes to npm and creates a GitHub release (on a run by hand, only with dry_run false)"
@@ -306,7 +300,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 8
+          "files": 10
         },
         {
           "boundary": "src",
@@ -459,12 +453,13 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-29T17:55:44.174Z",
+  "generatedAt": "2026-12-29T22:07:37.864Z",
   "limits": [
     "6 reads use paths built at run time and are not named here.",
     "1 write goes to places this repository does not track, so it is not listed as generated.",
     "22 writes and 65 reads go to a path their caller passes, not to this repository.",
     "8 reads go to the directory the command is run in (README.md, logos/ and manifest.json), not to this repository.",
+    "1 command is built at run time and not followed, and it is in tests.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",
@@ -498,7 +493,7 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 62,
+  "testFiles": 63,
   "testedBy": {
     "scripts": 1,
     "src": 20
