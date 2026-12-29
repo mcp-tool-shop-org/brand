@@ -3,8 +3,10 @@
 #
 # Usage:  ./scripts/sync-org-logos.sh [--org NAME] [--dry-run]
 #
-# For each repo in the org:
+# For each repo in the org (checked with bounded concurrency):
 #   1. Check if it has a logo file (readme.png, readme.jpg, logo.png, logo.jpg)
+#      using a single HTTP GET per candidate (HEAD in --dry-run) — never
+#      downloading a matching logo twice.
 #   2. Resolve its canonical slug directory case-insensitively so case-only
 #      repo renames on GitHub never create colliding sibling directories on
 #      case-sensitive Linux runners (e.g. logos/ScalarScope vs logos/scalarscope)
@@ -15,6 +17,10 @@
 # Portability: prefers GNU `sha256sum` (Linux runners) and falls back to
 # `shasum -a 256` (macOS). At least one must be on PATH.
 #
+# Environment overrides (optional):
+#   SYNC_CONCURRENCY   Max parallel repo checks (default: 8)
+#   SYNC_RAW_BASE_URL  Override raw.githubusercontent.com base URL (for tests)
+#
 # Requires: gh CLI authenticated with repo scope, curl, file.
 
 set -euo pipefail
@@ -23,6 +29,8 @@ ORG="mcp-tool-shop-org"
 DRY_RUN=false
 LOGOS_DIR="logos"
 CANONICAL_ALLOWLIST=".github/sync-brand-canonical.txt"
+RAW_BASE_URL="${SYNC_RAW_BASE_URL:-https://raw.githubusercontent.com}"
+SYNC_CONCURRENCY="${SYNC_CONCURRENCY:-8}"
 CHANGED=0
 ADDED=0
 UNCHANGED=0
@@ -47,6 +55,14 @@ while [[ $# -gt 0 ]]; do
     *)          echo "Unknown option: $1"; exit 2 ;;
   esac
 done
+
+if ! [[ "$SYNC_CONCURRENCY" =~ ^[1-9][0-9]*$ ]]; then
+  echo "ERROR: SYNC_CONCURRENCY must be a positive integer (got '$SYNC_CONCURRENCY')" >&2
+  exit 2
+fi
+
+# Strip trailing slash from RAW_BASE_URL so URL joining is always clean
+RAW_BASE_URL="${RAW_BASE_URL%/}"
 
 # Preflight: ensure gh CLI is authenticated
 gh auth status >/dev/null 2>&1 || { echo "ERROR: gh CLI not authenticated — run 'gh auth login' or set GH_TOKEN" >&2; exit 1; }
@@ -158,60 +174,49 @@ last_commit_info_for_path() {
   printf '%s|%s\n' "$author" "$subject"
 }
 
-echo "Syncing logos from org: $ORG"
-echo ""
+# Process a single repository and write structured counters to $status_file
+# (plus an optional suspicious-divergence entry to $suspicious_file) so
+# parallel workers never race on counters or interleave output lines.
+process_repo() {
+  local repo="$1"
+  local slug="$2"
+  local status_file="$3"
+  local suspicious_file="$4"
 
-# List all non-archived, non-fork repos in the org. We pass --limit
-# GH_REPO_LIMIT (currently 1000) — well above the present ~187 repos but
-# guarded with an explicit overflow check below.
-repos=$(gh repo list "$ORG" --no-archived --source --json name --jq '.[].name' --limit "$GH_REPO_LIMIT")
+  local added=0
+  local changed=0
+  local unchanged=0
+  local protected=0
+  local skipped=0
+  local rejected=0
+  local network_errors=0
+  local suspicious=0
 
-if [[ -z "$repos" ]]; then
-  echo "ERROR: no repos returned for org '$ORG' — check auth scope / org name" >&2
-  exit 1
-fi
+  local logo_found=false
+  local network_error=false
+  local candidate url http_code curl_rc ext target_name target_dir target_path tmp mime
+  local old_hash new_hash commit_info is_suspicious last_author last_subject
 
-# Overflow warning: if we hit the cap exactly, we may be truncating. Log
-# loudly to stderr so a weekly sync run page makes the warning visible.
-repo_count=$(echo "$repos" | grep -c '^' || true)
-if [[ "$repo_count" -ge "$GH_REPO_LIMIT" ]]; then
-  echo "WARNING: gh repo list returned $repo_count repos — equal to --limit $GH_REPO_LIMIT cap." >&2
-  echo "WARNING: some repos may have been silently truncated. Raise GH_REPO_LIMIT or switch to --paginate." >&2
-fi
-
-while IFS= read -r repo; do
-  [[ -z "$repo" ]] && continue
-  slug=$(resolve_slug_name "$repo")
-  # Try known logo paths in priority order
-  logo_found=false
-  network_error=false
   for candidate in "readme.png" "readme.jpg" "logo.png" "logo.jpg"; do
-    # Check if file exists in repo root via raw.githubusercontent.com.
-    # We capture curl's exit code separately so a network failure (DNS
-    # blip, timeout, TLS error) is not silently lumped in with a clean
-    # 404. The 'set +e / set -e' guard keeps `set -e` from killing us on
-    # a non-zero curl exit.
-    url="https://raw.githubusercontent.com/$ORG/$repo/main/$candidate"
-    set +e
-    http_code=$(curl -sL --max-time "$CURL_MAX_TIME" -o /dev/null -w "%{http_code}" "$url")
-    curl_rc=$?
-    set -e
+    url="${RAW_BASE_URL}/${ORG}/${repo}/main/${candidate}"
 
-    if [[ "$curl_rc" -ne 0 ]]; then
-      # Transient: DNS / TLS / timeout. Do not count this as "no logo".
-      echo "  ! $repo/$candidate (network error — curl exit $curl_rc, http=$http_code)" >&2
-      network_error=true
-      continue
-    fi
+    if $DRY_RUN; then
+      # Dry-run checks existence via HTTP HEAD so no image body is transferred.
+      set +e
+      http_code=$(curl -sIL --max-time "$CURL_MAX_TIME" -o /dev/null -w "%{http_code}" "$url")
+      curl_rc=$?
+      set -e
 
-    if [[ "$http_code" == "200" ]]; then
-      # Normalize target extension
-      ext="${candidate##*.}"
-      target_name="readme.$ext"
-      target_dir="$LOGOS_DIR/$slug"
-      target_path="$target_dir/$target_name"
+      if [[ "$curl_rc" -ne 0 ]]; then
+        echo "  ! $repo/$candidate (network error — curl exit $curl_rc, http=$http_code)" >&2
+        network_error=true
+        continue
+      fi
 
-      if $DRY_RUN; then
+      if [[ "$http_code" == "200" ]]; then
+        ext="${candidate##*.}"
+        target_name="readme.$ext"
+        target_path="$LOGOS_DIR/$slug/$target_name"
         if [[ -f "$target_path" ]]; then
           if is_brand_canonical "$slug"; then
             echo "  = $slug/$target_name (brand-canonical — would preserve)"
@@ -224,17 +229,40 @@ while IFS= read -r repo; do
         logo_found=true
         break
       fi
+      continue
+    fi
 
-      # Download to temp, verify content-type, compare hash
-      mkdir -p "$target_dir"
-      tmp=$(mktemp)
-      if ! curl -sL --max-time "$CURL_MAX_TIME" --max-filesize "$CURL_MAX_FILESIZE" -o "$tmp" "$url"; then
-        echo "  ! $repo/$candidate (download failed or exceeded size cap)" >&2
-        rm -f "$tmp"
-        REJECTED=$((REJECTED + 1))
-        logo_found=true
-        break
-      fi
+    # Single GET directly to a temp file — reuse the downloaded bytes for
+    # mime verification, SHA-256 comparison, and placement instead of probing
+    # with one GET and downloading the same image a second time.
+    tmp=$(mktemp)
+    set +e
+    http_code=$(curl -sL --max-time "$CURL_MAX_TIME" --max-filesize "$CURL_MAX_FILESIZE" -o "$tmp" -w "%{http_code}" "$url")
+    curl_rc=$?
+    set -e
+
+    # curl exit 63 = CURLE_FILESIZE_EXCEEDED
+    if [[ "$curl_rc" -eq 63 ]]; then
+      echo "  ! $repo/$candidate (download failed or exceeded size cap)" >&2
+      rm -f "$tmp"
+      rejected=1
+      logo_found=true
+      break
+    fi
+
+    if [[ "$curl_rc" -ne 0 ]]; then
+      # Transient: DNS / TLS / timeout. Do not count this as "no logo".
+      echo "  ! $repo/$candidate (network error — curl exit $curl_rc, http=$http_code)" >&2
+      rm -f "$tmp"
+      network_error=true
+      continue
+    fi
+
+    if [[ "$http_code" == "200" ]]; then
+      ext="${candidate##*.}"
+      target_name="readme.$ext"
+      target_dir="$LOGOS_DIR/$slug"
+      target_path="$target_dir/$target_name"
 
       # Reject non-images: verify magic-byte / mime-type starts with image/
       if command -v file >/dev/null 2>&1; then
@@ -242,22 +270,23 @@ while IFS= read -r repo; do
         if [[ "$mime" != image/* ]]; then
           echo "  ! $repo/$candidate (rejected — not an image, mime=$mime)" >&2
           rm -f "$tmp"
-          REJECTED=$((REJECTED + 1))
+          rejected=1
           logo_found=true
           break
         fi
       fi
 
+      mkdir -p "$target_dir"
       if [[ -f "$target_path" ]]; then
         old_hash=$(hash_file "$target_path")
         new_hash=$(hash_file "$tmp")
         if [[ "$old_hash" == "$new_hash" ]]; then
           rm -f "$tmp"
-          UNCHANGED=$((UNCHANGED + 1))
+          unchanged=1
         elif is_brand_canonical "$slug"; then
           rm -f "$tmp"
           echo "  = $slug/$target_name (preserved — listed in $CANONICAL_ALLOWLIST)"
-          PROTECTED=$((PROTECTED + 1))
+          protected=1
         else
           # Divergence: the registry's copy differs from the fresh upstream
           # download, and the slug is not listed in sync-brand-canonical.txt.
@@ -280,33 +309,114 @@ while IFS= read -r repo; do
           if $is_suspicious; then
             rm -f "$tmp"
             echo "  ! $slug/$target_name (preserved) [SUSPICIOUS: registry differs from upstream and last registry change was not the sync bot -- author='$last_author' message='$last_subject']"
-            SUSPICIOUS_LIST+=("$slug/$target_name -- last changed by \"$last_author\": \"$last_subject\"")
-            SUSPICIOUS=$((SUSPICIOUS + 1))
-            PROTECTED=$((PROTECTED + 1))
+            printf '%s\n' "$slug/$target_name -- last changed by \"$last_author\": \"$last_subject\"" > "$suspicious_file"
+            suspicious=1
+            protected=1
           else
             mv "$tmp" "$target_path"
             echo "  ~ $slug/$target_name (updated)"
-            CHANGED=$((CHANGED + 1))
+            changed=1
           fi
         fi
       else
         mv "$tmp" "$target_path"
         echo "  + $slug/$target_name (new)"
-        ADDED=$((ADDED + 1))
+        added=1
       fi
 
       logo_found=true
       break
     fi
-    # http_code is a non-200, non-network value (404, 403, etc.) — try next candidate.
+
+    # http_code is a non-200, non-network value (404, 403, etc.) — discard temp file and try next candidate.
+    rm -f "$tmp"
   done
 
   if $network_error && ! $logo_found; then
-    NETWORK_ERRORS=$((NETWORK_ERRORS + 1))
+    network_errors=1
   elif ! $logo_found; then
-    SKIPPED=$((SKIPPED + 1))
+    skipped=1
+  fi
+
+  printf '%d %d %d %d %d %d %d %d\n' \
+    "$added" "$changed" "$unchanged" "$protected" "$skipped" "$rejected" "$network_errors" "$suspicious" \
+    > "$status_file"
+}
+
+echo "Syncing logos from org: $ORG"
+echo ""
+
+# List all non-archived, non-fork repos in the org. We pass --limit
+# GH_REPO_LIMIT (currently 1000) — well above the present ~187 repos but
+# guarded with an explicit overflow check below.
+repos=$(gh repo list "$ORG" --no-archived --source --json name --jq '.[].name' --limit "$GH_REPO_LIMIT")
+
+if [[ -z "$repos" ]]; then
+  echo "ERROR: no repos returned for org '$ORG' — check auth scope / org name" >&2
+  exit 1
+fi
+
+# Overflow warning: if we hit the cap exactly, we may be truncating. Log
+# loudly to stderr so a weekly sync run page makes the warning visible.
+repo_count=$(echo "$repos" | grep -c '^' || true)
+if [[ "$repo_count" -ge "$GH_REPO_LIMIT" ]]; then
+  echo "WARNING: gh repo list returned $repo_count repos — equal to --limit $GH_REPO_LIMIT cap." >&2
+  echo "WARNING: some repos may have been silently truncated. Raise GH_REPO_LIMIT or switch to --paginate." >&2
+fi
+
+WORK_DIR=$(mktemp -d)
+trap 'rm -rf "$WORK_DIR"' EXIT
+
+# Dispatch repo checks with bounded concurrency (portable across bash 3.2+,
+# Linux, macOS, and Windows Git Bash — does not depend on `wait -n`).
+pids=()
+job_count=0
+while IFS= read -r repo; do
+  [[ -z "$repo" ]] && continue
+  slug=$(resolve_slug_name "$repo")
+  idx="$job_count"
+  job_count=$((job_count + 1))
+
+  process_repo "$repo" "$slug" "$WORK_DIR/${idx}.status" "$WORK_DIR/${idx}.suspicious" \
+    > "$WORK_DIR/${idx}.out" 2> "$WORK_DIR/${idx}.err" &
+  pids+=($!)
+
+  if [[ ${#pids[@]} -ge "$SYNC_CONCURRENCY" ]]; then
+    wait "${pids[0]}" || true
+    pids=("${pids[@]:1}")
   fi
 done <<< "$repos"
+
+# Wait for remaining in-flight workers
+for pid in "${pids[@]}"; do
+  wait "$pid" || true
+done
+
+# Aggregate stdout, stderr, counters, and suspicious entries in deterministic order
+i=0
+while [[ "$i" -lt "$job_count" ]]; do
+  if [[ -s "$WORK_DIR/${i}.out" ]]; then
+    cat "$WORK_DIR/${i}.out"
+  fi
+  if [[ -s "$WORK_DIR/${i}.err" ]]; then
+    cat "$WORK_DIR/${i}.err" >&2
+  fi
+  if [[ -f "$WORK_DIR/${i}.status" ]]; then
+    read -r r_add r_chg r_unc r_pro r_skp r_rej r_net r_sus < "$WORK_DIR/${i}.status"
+    ADDED=$((ADDED + r_add))
+    CHANGED=$((CHANGED + r_chg))
+    UNCHANGED=$((UNCHANGED + r_unc))
+    PROTECTED=$((PROTECTED + r_pro))
+    SKIPPED=$((SKIPPED + r_skp))
+    REJECTED=$((REJECTED + r_rej))
+    NETWORK_ERRORS=$((NETWORK_ERRORS + r_net))
+    SUSPICIOUS=$((SUSPICIOUS + r_sus))
+  fi
+  if [[ -s "$WORK_DIR/${i}.suspicious" ]]; then
+    SUSPICIOUS_LIST+=("$(cat "$WORK_DIR/${i}.suspicious")")
+  fi
+  i=$((i + 1))
+done
 
 echo ""
 echo "Sync complete:"

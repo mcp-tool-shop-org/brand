@@ -1487,7 +1487,7 @@
           "path": "scripts/install-hooks.mjs"
         },
         {
-          "hash": "c0fcf9dec9fc4751ea6c48fac89af22efa540c24d4e44edb39cff99e60cd1c08",
+          "hash": "978d360d41e01b046fb71ffd494aacabadefed70ec6934c5140d9619f923889f",
           "path": "scripts/sync-org-logos.sh"
         }
       ],
@@ -1518,7 +1518,7 @@
           "path": "site/DEPS.md"
         },
         {
-          "hash": "6b96b05225477c2c1b62beed4c4dde928e88614417a5bc2f6eb584f896ca4eca",
+          "hash": "aed110c7bc19e33b202727108eea2452437184d414523d63d47f0018dc952af0",
           "importNames": [
             {
               "form": "import",
@@ -1593,11 +1593,11 @@
           "path": "site/integrations/model-passthrough.mjs"
         },
         {
-          "hash": "ec941711f37d4efed6b77ca4f79bda6451c6e6333a7f5f10eddfcca6b1cc0256",
+          "hash": "cf7fef1bb583c556e5e0fddc829a422c8ef48a5f86ada50e373528d6d23b74ae",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "ac111e33226cde2c43e6d260d4665575db5546f8df459201813027044ab64024",
+          "hash": "5c55fa5c9c8861ebf246598a080cb5cc77d800b634a2f6c0a57e148fe0985fe4",
           "path": "site/package.json"
         },
         {
@@ -1622,6 +1622,70 @@
         {
           "hash": "569ea9aaf230aeb7e36c206225f0f102e7d9919233730df3fa5c3ae2cb75aef8",
           "path": "site/src/assets/logo.svg"
+        },
+        {
+          "hash": "c99fcb2deb18aefc10f5dea9998860b9647d00f8664789de57856de4b98a22b7",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 10,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/%40astrojs/starlight",
+              "specifier": "@astrojs/starlight/components/MarkdownContent.astro",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 11,
+              "names": [
+                {
+                  "name": "wrapAccessibleTablesHtml"
+                }
+              ],
+              "purl": "pkg:npm/%40mcptoolshop/site-theme",
+              "specifier": "@mcptoolshop/site-theme/accessible-tables",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40astrojs/starlight"
+            },
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40mcptoolshop/site-theme"
+            }
+          ],
+          "path": "site/src/components/MarkdownContent.astro"
+        },
+        {
+          "hash": "162d4923bfef0a7becac195418ada3878b4865cd056379cae5b3e90323ff6d85",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 11,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/%40astrojs/starlight",
+              "specifier": "@astrojs/starlight/components/Search.astro",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40astrojs/starlight"
+            }
+          ],
+          "path": "site/src/components/Search.astro"
         },
         {
           "constantOnly": true,
@@ -1884,7 +1948,7 @@
           "path": "site/src/styles/global.css"
         },
         {
-          "hash": "4753dee500278aa21278fec11e7a10eb765a646dc7cecebc9c529e2425d168b3",
+          "hash": "2a045bf180e5506252613b2d2afd34248dfcf01501abe168de33513d5ceaca71",
           "path": "site/src/styles/starlight-custom.css"
         },
         {
@@ -3319,8 +3383,8 @@
     },
     {
       "dynamicReads": 0,
-      "dynamicSpawns": 0,
-      "dynamicSpawnsInTests": 0,
+      "dynamicSpawns": 1,
+      "dynamicSpawnsInTests": 1,
       "dynamicWrites": 0,
       "entryPoints": [],
       "externals": 0,
@@ -4376,6 +4440,43 @@
           "testFramework": "vitest"
         },
         {
+          "hash": "5618b64f2f36a0774850a0e7b778953f577dce673ebdb486a130e5f84e2e9ad8",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "beforeEach"
+                },
+                {
+                  "name": "afterEach"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "tests/sync-org-logos.test.ts",
+          "testFramework": "vitest"
+        },
+        {
           "hash": "8e786db045dd856aab93a87724b0b51875c99ab491e5608ebd8cdcc63b9d0af1",
           "importNames": [
             {
@@ -4692,7 +4793,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 23
+          "files": 24
         },
         {
           "boundary": "site",
@@ -4877,6 +4978,13 @@
         {
           "job": "lint-test-build",
           "matched": true,
+          "path": "tests/sync-org-logos.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "lint-test-build",
+          "matched": true,
           "path": "tests/sync.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
@@ -4889,7 +4997,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 25,
+      "runsCount": 26,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -4906,7 +5014,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 22,
+          "files": 23,
           "job": "lint-test-build",
           "junit": true,
           "runner": "vitest",
@@ -4917,7 +5025,7 @@
         },
         {
           "config": "vitest.config.ts",
-          "files": 22,
+          "files": 23,
           "job": "lint-test-build",
           "runner": "vitest",
           "step": "Test",
@@ -5113,7 +5221,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 8
+          "files": 10
         },
         {
           "boundary": "src",
@@ -5546,7 +5654,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 23
+          "files": 24
         },
         {
           "boundary": "site",
@@ -5750,6 +5858,13 @@
         {
           "job": "verify",
           "matched": true,
+          "path": "tests/sync-org-logos.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "verify",
+          "matched": true,
           "path": "tests/sync.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
@@ -5762,7 +5877,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 25,
+      "runsCount": 26,
       "secrets": [],
       "sends": {
         "assets": [
@@ -5782,7 +5897,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 22,
+          "files": 23,
           "job": "verify",
           "runner": "vitest",
           "step": "Typecheck, build & test",
@@ -6218,8 +6333,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "8b87d5643556898cd89eaf486303f22ae763828e",
-    "tracked": 427
+    "commit": "7775af39e1924a2ae04f6833b8f9ac9aeabe79a2",
+    "tracked": 430
   },
   "landings": [
     {
@@ -9497,6 +9612,12 @@
           "call": "readFileSync",
           "confidence": "ast",
           "fromTests": true
+        },
+        {
+          "by": "tests/sync-org-logos.test.ts",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
         }
       ],
       "target": "scripts/sync-org-logos.sh",
@@ -9779,8 +9900,8 @@
       "manifest": "site/package.json",
       "name": "@mcptoolshop/site-theme",
       "purl": "pkg:npm/%40mcptoolshop/site-theme",
-      "range": "^2.4.1",
-      "version": "2.4.1",
+      "range": "^2.4.2",
+      "version": "2.4.2",
       "versionFrom": "site/package-lock.json"
     },
     {
@@ -9840,6 +9961,6 @@
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 62,
+  "testFiles": 63,
   "unassigned": []
 }
