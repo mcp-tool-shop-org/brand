@@ -193,6 +193,9 @@ export function parseModelView(raw: string, path: string): ModelView {
         fail(path, `${at}.legend must be an object mapping colours to labels.`);
       }
       for (const [k, val] of Object.entries(c.legend as Record<string, unknown>)) {
+        if (!HEX_COLOUR.test(k)) {
+          fail(path, `${at}.legend key must be a "#rrggbb" hex string, got ${JSON.stringify(k)}.`);
+        }
         if (typeof val !== 'string') {
           fail(path, `${at}.legend[${JSON.stringify(k)}] must be a string.`);
         }
