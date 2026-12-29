@@ -46,11 +46,11 @@ function writeModelDir(slug: string, files: Record<string, string>): void {
 }
 
 describe('existing corpus is untouched (anchor)', () => {
-  it('produces only primary and gallery roles when no model/ dir exists', () => {
+  it('produces only primary and gallery roles when no model/ dir exists', async () => {
     mkdirSync(join(logosDir, 'subject-a', 'turnarounds'), { recursive: true });
     writeFileSync(join(logosDir, 'subject-a', 'turnarounds', 'side.png'), 'fake-side');
 
-    const m = generateManifest(logosDir);
+    const m = await generateManifest(logosDir);
     const roles = new Set(Object.values(m.assets).map(a => a.role));
 
     expect(roles).toEqual(new Set(['primary', 'gallery']));
@@ -65,28 +65,28 @@ describe('existing corpus is untouched (anchor)', () => {
     });
   });
 
-  it('does not add a gallery key to primary entries', () => {
-    const m = generateManifest(logosDir);
+  it('does not add a gallery key to primary entries', async () => {
+    const m = await generateManifest(logosDir);
     expect(m.assets['logos/subject-a/readme.png']).not.toHaveProperty('gallery');
   });
 });
 
 describe('model/ discovery', () => {
-  it('assigns role "model" to a .glb with format glb', () => {
+  it('assigns role "model" to a .glb with format glb', async () => {
     writeModelDir('subject-a', { 'asset.glb': 'fake-glb' });
-    const m = generateManifest(logosDir);
+    const m = await generateManifest(logosDir);
     expect(m.assets['logos/subject-a/model/asset.glb']).toMatchObject({
       role: 'model',
       format: 'glb',
     });
   });
 
-  it('assigns role "channel" to channel textures, keeping their own formats', () => {
+  it('assigns role "channel" to channel textures, keeping their own formats', async () => {
     writeModelDir('subject-a', {
       'ch_flat.webp': 'fake-webp',
       'ch_layer_a.png': 'fake-png',
     });
-    const m = generateManifest(logosDir);
+    const m = await generateManifest(logosDir);
     expect(m.assets['logos/subject-a/model/ch_flat.webp']).toMatchObject({
       role: 'channel',
       format: 'webp',
@@ -97,28 +97,28 @@ describe('model/ discovery', () => {
     });
   });
 
-  it('hashes view.json as role "model-manifest"', () => {
+  it('hashes view.json as role "model-manifest"', async () => {
     writeModelDir('subject-a', { 'view.json': '{"schema":"x"}' });
-    const entry = generateManifest(logosDir).assets['logos/subject-a/model/view.json'];
+    const entry = (await generateManifest(logosDir)).assets['logos/subject-a/model/view.json'];
     // Integrity matters here specifically because view.json carries the
     // subject's fidelity receipt. An unhashed receipt could be edited without
     // `brand verify` noticing, which is the fabrication class the spec guards.
     expect(entry).toMatchObject({ role: 'model-manifest', format: 'json' });
-    expect(entry.hash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(entry!.hash).toMatch(/^sha256:[0-9a-f]{64}$/);
   });
 
-  it('NEVER assigns role "gallery" to anything under model/ — the silent failure', () => {
+  it('NEVER assigns role "gallery" to anything under model/ — the silent failure', async () => {
     writeModelDir('subject-a', {
       'asset.glb': 'fake-glb',
       'ch_flat.webp': 'fake-webp',
       'view.json': '{}',
     });
-    const m = generateManifest(logosDir);
+    const m = await generateManifest(logosDir);
     const modelKeys = Object.keys(m.assets).filter(k => k.includes(`/${MODEL_DIR}/`));
 
     expect(modelKeys.length).toBe(3);
     for (const key of modelKeys) {
-      expect(m.assets[key].role).not.toBe('gallery');
+      expect(m.assets[key]!.role).not.toBe('gallery');
       expect(m.assets[key]).not.toHaveProperty('gallery');
     }
   });
@@ -130,14 +130,14 @@ describe('model/ discovery', () => {
     expect(getGalleryFolders('subject-a', logosDir)).toEqual(['turnarounds']);
   });
 
-  it('leaves unknown extensions inside model/ untracked rather than guessing', () => {
+  it('leaves unknown extensions inside model/ untracked rather than guessing', async () => {
     writeModelDir('subject-a', { 'asset.glb': 'fake-glb', 'notes.txt': 'scratch' });
-    const m = generateManifest(logosDir);
+    const m = await generateManifest(logosDir);
     expect(m.assets).toHaveProperty('logos/subject-a/model/asset.glb');
     expect(m.assets).not.toHaveProperty('logos/subject-a/model/notes.txt');
   });
 
-  it('does not track nested files under model/ — the bound is explicit, not invisible', () => {
+  it('does not track nested files under model/ — the bound is explicit, not invisible', async () => {
     // The spec's layout is flat (ch_<id>.<ext>) precisely because this scan is
     // two-level bounded. Asserting the nested case is NOT tracked documents
     // the bound in code, so a future nested layout fails a test rather than
@@ -146,7 +146,7 @@ describe('model/ discovery', () => {
     mkdirSync(nested, { recursive: true });
     writeFileSync(join(nested, 'flat.webp'), 'fake-nested');
 
-    const m = generateManifest(logosDir);
+    const m = await generateManifest(logosDir);
     expect(m.assets).not.toHaveProperty('logos/subject-a/model/channels/flat.webp');
     expect(Object.keys(m.assets).filter(k => k.includes('/channels/'))).toEqual([]);
   });
@@ -184,9 +184,9 @@ describe('GATE-SEQUENCE — findMisroledModelAssets', () => {
     ]);
   });
 
-  it('returns nothing for a manifest this build produced', () => {
+  it('returns nothing for a manifest this build produced', async () => {
     writeModelDir('subject-a', { 'asset.glb': 'fake-glb', 'ch_flat.webp': 'fake-webp' });
-    expect(findMisroledModelAssets(generateManifest(logosDir))).toEqual([]);
+    expect(findMisroledModelAssets(await generateManifest(logosDir))).toEqual([]);
   });
 
   it('ignores galleries that merely contain the word model in a slug', () => {
@@ -219,7 +219,7 @@ describe('stats does not miscount model assets as canonical logos', () => {
       'view.json': '{}',
     });
     const manifestPath = join(tempDir, 'manifest.json');
-    writeFileSync(manifestPath, JSON.stringify(generateManifest(logosDir), null, 2));
+    writeFileSync(manifestPath, JSON.stringify(await generateManifest(logosDir), null, 2));
 
     // runStats emits its --json success payload via console.log (the
     // process.stdout.write path is only used by its two error branches), so
@@ -250,7 +250,7 @@ describe('stats does not miscount model assets as canonical logos', () => {
 
     writeModelDir('subject-a', { 'asset.glb': 'g', 'ch_flat.webp': 'w', 'view.json': '{}' });
     const manifestPath = join(tempDir, 'manifest.json');
-    writeFileSync(manifestPath, JSON.stringify(generateManifest(logosDir), null, 2));
+    writeFileSync(manifestPath, JSON.stringify(await generateManifest(logosDir), null, 2));
 
     const lines: string[] = [];
     const logSpy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {

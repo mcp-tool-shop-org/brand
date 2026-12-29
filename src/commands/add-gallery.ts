@@ -47,7 +47,13 @@ import {
 } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, extname, basename, dirname } from 'node:path';
-import { generateManifest, writeManifest, IMAGE_EXTENSIONS } from '../manifest.js';
+import {
+  readManifest,
+  updateManifestForSlug,
+  ManifestIOError,
+  ManifestParseError,
+  IMAGE_EXTENSIONS,
+} from '../manifest.js';
 import { isUnsafePathSegment, SEGMENT_CHAR_HINT } from '../utils/path-safety.js';
 
 export interface AddGalleryOptions {
@@ -637,19 +643,33 @@ export async function runAddGallery(opts: AddGalleryOptions): Promise<void> {
       return;
     }
 
-    // Real run: regenerate the manifest so the operator never has a
-    // "forgot to run `brand manifest`" gap. manifest.json lives as a sibling
-    // of the logos dir (matching every other command's default), NOT inside
-    // it — generateManifest's own scan would otherwise have to special-case
-    // ignoring its own output file.
+    // Real run: update the manifest incrementally for this slug so the
+    // operator never has a "forgot to run `brand manifest`" gap without
+    // re-hashing unrelated slugs across the registry. When nothing in this
+    // gallery changed AND manifest.json already exists and parses cleanly,
+    // skip manifest regeneration and disk writes altogether.
     const manifestPath = opts.manifest ?? join(logosDir, '..', 'manifest.json');
-    const manifest = generateManifest(logosDir);
-    writeManifest(manifest, manifestPath);
+    let manifestSkipped = false;
+    if (nothingToDo) {
+      try {
+        readManifest(manifestPath);
+        manifestSkipped = true;
+      } catch (err) {
+        if (!(err instanceof ManifestIOError && err.code === 'ENOENT')) {
+          throw err;
+        }
+      }
+    }
+
+    if (!manifestSkipped) {
+      await updateManifestForSlug(logosDir, manifestPath, opts.slug);
+    }
 
     if (!opts.json && !opts.quiet) {
+      const manifestStatus = manifestSkipped ? 'Manifest unchanged.' : 'Manifest regenerated.';
       console.log(
         chalk.green(
-          `\n  ✓ Gallery "${galleryName}" for ${opts.slug}: ${sortedImages.length} image(s). Manifest regenerated.\n`
+          `\n  ✓ Gallery "${galleryName}" for ${opts.slug}: ${sortedImages.length} image(s). ${manifestStatus}\n`
         )
       );
     }
@@ -667,7 +687,7 @@ export async function runAddGallery(opts: AddGalleryOptions): Promise<void> {
       process.stdout.write(JSON.stringify(out, null, 2) + '\n');
     }
   } catch (err) {
-    if (err instanceof OperatorError) {
+    if (err instanceof OperatorError || err instanceof ManifestParseError) {
       if (opts.json) {
         process.stdout.write(
           JSON.stringify(

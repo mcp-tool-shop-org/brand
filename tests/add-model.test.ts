@@ -89,14 +89,14 @@ async function run(opts: Record<string, unknown> = {}): Promise<Record<string, u
   return JSON.parse(logs[logs.length - 1]!);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   tempDir = mkdtempSync(join(tmpdir(), 'brand-addmodel-'));
   logosDir = join(tempDir, 'logos');
   manifestPath = join(tempDir, 'manifest.json');
   sourceDir = join(tempDir, 'src-model');
   mkdirSync(join(logosDir, 'subject-a'), { recursive: true });
   writeFileSync(join(logosDir, 'subject-a', 'readme.png'), 'fake-primary');
-  writeManifest(generateManifest(logosDir), manifestPath);
+  writeManifest(await generateManifest(logosDir), manifestPath);
 });
 
 afterEach(() => {
@@ -347,5 +347,65 @@ describe('add-model — replacing an existing model', () => {
     );
     const siblings = readdirSync(join(logosDir, 'subject-a'));
     expect(siblings.filter(n => n.startsWith('.brand-'))).toEqual([]);
+  });
+});
+
+describe('add-model — incremental manifest update & rollback (P2 9bfccaef)', () => {
+  it('produces byte-identical assets to fresh generateManifest while leaving unrelated slugs un-hashed', async () => {
+    for (const slug of ['alpha', 'subject-a-pro', 'zeta']) {
+      mkdirSync(join(logosDir, slug), { recursive: true });
+      writeFileSync(join(logosDir, slug, 'readme.png'), `logo-${slug}`);
+    }
+    writeManifest(await generateManifest(logosDir), manifestPath);
+
+    seedSource();
+    const r1 = await run({ yes: true });
+    expect(r1.ok).toBe(true);
+
+    const incremental = readManifest(manifestPath);
+    const fresh = await generateManifest(logosDir);
+    expect(JSON.stringify(incremental.assets)).toBe(JSON.stringify(fresh.assets));
+
+    // Sentinel proof: replacing subject-a's model does not re-hash alpha or subject-a-pro.
+    const sentinelHash = 'sha256:' + 'a'.repeat(64);
+    incremental.assets['logos/alpha/readme.png']!.hash = sentinelHash;
+    incremental.assets['logos/subject-a-pro/readme.png']!.hash = sentinelHash;
+    writeManifest(incremental, manifestPath);
+
+    writeFileSync(join(sourceDir, 'asset.glb'), Buffer.from('updated-glb-v2'));
+    const r2 = await run({ yes: true });
+    expect(r2.ok).toBe(true);
+
+    const afterReplace = readManifest(manifestPath);
+    expect(afterReplace.assets['logos/alpha/readme.png']?.hash).toBe(sentinelHash);
+    expect(afterReplace.assets['logos/subject-a-pro/readme.png']?.hash).toBe(sentinelHash);
+    expect(afterReplace.assets['logos/subject-a/model/asset.glb']?.size).toBe(
+      Buffer.byteLength('updated-glb-v2')
+    );
+  });
+
+  it('falls back cleanly to full generateManifest when manifest.json does not exist yet', async () => {
+    mkdirSync(join(logosDir, 'other-slug'), { recursive: true });
+    writeFileSync(join(logosDir, 'other-slug', 'readme.svg'), '<svg/>');
+    rmSync(manifestPath, { force: true });
+
+    seedSource();
+    const r = await run({ yes: true });
+    expect(r.ok).toBe(true);
+
+    const generated = readManifest(manifestPath);
+    const fresh = await generateManifest(logosDir);
+    expect(JSON.stringify(generated.assets)).toBe(JSON.stringify(fresh.assets));
+  });
+
+  it('rolls back a fresh model/ install cleanly if writing the manifest fails', async () => {
+    seedSource();
+    const unreachableManifest = join(tempDir, 'nonexistent-parent', 'manifest.json');
+    const r = await run({ yes: true, manifest: unreachableManifest });
+
+    expect(r.ok).toBe(false);
+    expect(r.error).toBe('install-failed');
+    expect(process.exitCode).toBe(3);
+    expect(existsSync(join(logosDir, 'subject-a', MODEL_DIR))).toBe(false);
   });
 });

@@ -76,7 +76,7 @@
 import chalk from 'chalk';
 import { existsSync, readdirSync, lstatSync, renameSync, rmSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { generateManifest, writeManifest, getGalleryFolders } from '../manifest.js';
+import { updateManifestForSlug, getGalleryFolders } from '../manifest.js';
 import { validateSlug, backupDirFor } from './add-gallery.js';
 import { isUnsafePathSegment, SEGMENT_CHAR_HINT } from '../utils/path-safety.js';
 
@@ -420,8 +420,7 @@ export async function runRemove(opts: RemoveOptions): Promise<void> {
     renameSync(targetDir, backupDir);
 
     try {
-      const manifest = generateManifest(logosDir);
-      writeManifest(manifest, manifestPath);
+      await updateManifestForSlug(logosDir, manifestPath, opts.slug);
     } catch (err) {
       // Report what actually happened, not what was attempted. The restore is
       // best-effort, and on the double-failure path (regeneration threw AND the

@@ -63,8 +63,7 @@ import {
 } from 'node:fs';
 import { join, extname } from 'node:path';
 import {
-  generateManifest,
-  writeManifest,
+  updateManifestForSlug,
   readManifest,
   findMisroledModelAssets,
   MODEL_DIR,
@@ -321,6 +320,7 @@ export async function runAddModel(opts: AddModelOptions): Promise<void> {
   const stagingDir = stagingDirFor(targetDir);
   const backupDir = backupDirFor(targetDir);
   let movedAside = false;
+  let swappedIn = false;
 
   try {
     mkdirSync(stagingDir, { recursive: true });
@@ -332,14 +332,15 @@ export async function runAddModel(opts: AddModelOptions): Promise<void> {
       movedAside = true;
     }
     renameSync(stagingDir, targetDir);
+    swappedIn = true;
 
-    writeManifest(generateManifest(opts.logos), opts.manifest);
+    await updateManifestForSlug(opts.logos, opts.manifest, opts.slug);
 
     if (movedAside) rmSync(backupDir, { recursive: true, force: true });
   } catch (err) {
     // Reverse in the opposite order to the swap.
     try {
-      if (existsSync(targetDir) && movedAside) rmSync(targetDir, { recursive: true, force: true });
+      if (swappedIn && existsSync(targetDir)) rmSync(targetDir, { recursive: true, force: true });
       if (movedAside && existsSync(backupDir)) renameSync(backupDir, targetDir);
       if (existsSync(stagingDir)) rmSync(stagingDir, { recursive: true, force: true });
     } catch (restoreErr) {

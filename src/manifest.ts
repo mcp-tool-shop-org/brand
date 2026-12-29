@@ -10,13 +10,17 @@ import {
   readFileSync,
   writeFileSync,
   existsSync,
-  statSync,
   renameSync,
   lstatSync,
   realpathSync,
+  createReadStream,
+  type Dirent,
 } from 'node:fs';
+import { readdir, lstat, realpath, stat } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import { join, relative, extname, isAbsolute, sep } from 'node:path';
 import { globSync } from 'glob';
+import { isUnsafePathSegment, SEGMENT_CHAR_HINT } from './utils/path-safety.js';
 
 /**
  * Asset role — "primary" is the one canonical logo (readme.<ext> at the slug
@@ -151,6 +155,79 @@ export function hashFile(filePath: string): string {
       e.code
     );
   }
+}
+
+/**
+ * Async streaming counterpart to `hashFile`, returned as "sha256:<hex>".
+ *
+ * Streams raw, unnormalized bytes from disk via `createReadStream` so large
+ * binary assets (3D `.glb` models, `.webp`/`.png` channels, galleries) never
+ * require full-file synchronous buffer allocation on the main thread. Any
+ * stream failure is wrapped in `ManifestIOError` with the original path and
+ * Node error code.
+ */
+export function hashFileAsync(filePath: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = createHash('sha256');
+    const stream = createReadStream(filePath);
+    stream.on('data', (chunk: Buffer | string) => {
+      hash.update(chunk);
+    });
+    stream.on('end', () => {
+      resolve(`sha256:${hash.digest('hex')}`);
+    });
+    stream.on('error', (err: NodeJS.ErrnoException) => {
+      reject(
+        new ManifestIOError(
+          `Failed to hash ${filePath}: ${err.message}`,
+          filePath,
+          err.code
+        )
+      );
+    });
+  });
+}
+
+/** Bounded worker-pool size for concurrent async stat + streaming SHA-256 hashing. */
+const HASH_CONCURRENCY = Math.min(16, Math.max(4, availableParallelism() * 2));
+
+/**
+ * Run `fn` over `items` with at most `concurrency` workers in flight.
+ * If any worker throws, no further items are dequeued, active workers settle
+ * cleanly (preventing leaked open file handles on Windows), and the first
+ * error is rethrown.
+ */
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  fn: (item: T) => Promise<R>
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  let firstError: unknown = undefined;
+  let hasError = false;
+
+  async function worker(): Promise<void> {
+    while (!hasError) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      try {
+        results[index] = await fn(items[index]!);
+      } catch (err) {
+        if (!hasError) {
+          hasError = true;
+          firstError = err;
+        }
+        return;
+      }
+    }
+  }
+
+  const workerCount = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  if (hasError) throw firstError;
+  return results;
 }
 
 /** Detect image format from extension */
@@ -418,137 +495,244 @@ export function getGalleryFolders(slug: string, baseDir: string): string[] {
     .sort();
 }
 
+/** Async realpath that returns null instead of throwing when the target does not exist. */
+async function safeRealpathAsync(targetPath: string): Promise<string | null> {
+  try {
+    return await realpath(targetPath);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Generate a manifest from a BOUNDED two-level scan of logosDir:
- *   <slug>/readme.<ext>          -> role "primary" (the one canonical logo)
- *   <slug>/model/<file>          -> roles "model" | "channel" | "model-manifest"
- *                                   (RESERVED dir, scanned by its own path via
- *                                   MODEL_ASSET_KINDS — never through
- *                                   SUPPORTED_FORMATS, and never as a gallery)
- *   <slug>/<anyDir>/<file>.<ext> -> role "gallery", gallery: <anyDir> (files
- *                                   directly inside the subfolder; no deeper
- *                                   nesting is tracked)
- *
- * This replaces an earlier unscoped recursive `**\/*` glob across all of
- * logosDir. An unbounded recursive glob is a documented anti-pattern (Bazel's
- * own BUILD-file docs warn a bare wildcard "accidentally match[es]" content
- * nobody meant to include) and gave the manifest no way to distinguish "the
- * logo" from "a gallery of N supplementary images" — both were just anonymous
- * hash entries. The two-level bound plus the explicit `role` field make that
- * distinction structural instead of accidental, while still requiring zero
- * migration: every existing slug is either a bare readme.<ext> (primary) or
- * has at most one flat subfolder of extra images (gallery), so the new scan
- * produces identical file coverage to the old recursive one on current data.
+ * Async counterpart to `isContained`: rejects symlinks/junctions via `lstat`
+ * and verifies `realpath(entryPath)` stays strictly inside `rootRealPath`.
  */
-export function generateManifest(logosDir: string): Manifest {
-  const logosRealPath = safeRealpath(logosDir);
+async function isContainedAsync(entryPath: string, rootRealPath: string | null): Promise<boolean> {
+  if (rootRealPath === null) return false;
 
-  // Containment guard (see isContained's doc comment above): `follow: false`
-  // does NOT stop this plain `*/` pattern from listing a symlinked/
-  // junctioned slug directory, so every candidate is independently verified
-  // via lstat + realpath containment before it is trusted as "inside
-  // logos/". This is the actual symlink defense for this function — not the
-  // glob option.
-  const slugDirs = globSync('*/', { cwd: logosDir, follow: false })
-    .map(d => d.replace(/\/$/, ''))
-    .filter(slug => {
-      const full = join(logosDir, slug);
-      const safe = isContained(full, logosRealPath);
-      if (!safe) warnEscaped(full);
-      return safe;
-    });
+  let st: Awaited<ReturnType<typeof lstat>>;
+  try {
+    st = await lstat(entryPath);
+  } catch {
+    return false;
+  }
+  if (st.isSymbolicLink()) return false;
 
-  // `format` is optional and set ONLY by the model branch, which knows its own
-  // extensions (MODEL_ASSET_KINDS). The primary/gallery branches leave it
-  // undefined and fall through to detectFormat, preserving their exact
-  // pre-existing behaviour — this is why adding model support does not move a
-  // single byte of the existing corpus's manifest entries.
-  const found: Array<{
-    file: string;
-    key: string;
-    role: AssetRole;
-    gallery?: string;
-    format?: string;
-  }> = [];
+  let real: string;
+  try {
+    real = await realpath(entryPath);
+  } catch {
+    return false;
+  }
+  if (real === rootRealPath) return true;
+  const rel = relative(rootRealPath, real);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
 
-  for (const slug of slugDirs) {
-    const slugPath = join(logosDir, slug);
+/** Read directory entries asynchronously; returns `[]` on ENOENT and wraps other IO errors. */
+async function readdirOrEmpty(dirPath: string): Promise<Dirent[]> {
+  try {
+    return await readdir(dirPath, { withFileTypes: true });
+  } catch (err) {
+    const e = err as NodeJS.ErrnoException;
+    if (e.code === 'ENOENT') return [];
+    throw new ManifestIOError(
+      `Failed to read directory ${dirPath}: ${e.message}`,
+      dirPath,
+      e.code
+    );
+  }
+}
+
+/** True when a symlink/junction target resolves to a directory. */
+async function isDirectoryTarget(fullPath: string): Promise<boolean> {
+  try {
+    return (await stat(fullPath)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** True for real directories and symlinks/junctions whose target is a directory. */
+async function isDirectoryLike(entry: Dirent, fullPath: string): Promise<boolean> {
+  if (entry.isDirectory()) return true;
+  if (!entry.isSymbolicLink()) return false;
+  return isDirectoryTarget(fullPath);
+}
+
+/** True for non-directory entries (files, or file/dangling symlinks). */
+async function isNonDirectoryLike(entry: Dirent, fullPath: string): Promise<boolean> {
+  if (entry.isDirectory()) return false;
+  if (!entry.isSymbolicLink()) return true;
+  return !(await isDirectoryTarget(fullPath));
+}
+
+interface DiscoveredAsset {
+  file: string;
+  key: string;
+  role: AssetRole;
+  gallery?: string;
+  format?: string;
+}
+
+/**
+ * Async bounded two-level discovery for a SINGLE slug under `logosDir`:
+ *   - `<slug>/readme.<ext>` -> role `"primary"`
+ *   - `<slug>/<gallery>/<file>` -> role `"gallery"`, gallery `<gallery>`
+ *   - `<slug>/model/<file>` -> role `"model" | "channel" | "model-manifest"`
+ *
+ * Preserves all containment, reserved-directory (`MODEL_DIR`), scratch-dir
+ * (`GALLERY_SCRATCH_DIR_PATTERNS`), and dot-prefixed exclusion rules.
+ */
+async function discoverSlugFiles(
+  logosDir: string,
+  realLogosDir: string | null,
+  slug: string
+): Promise<DiscoveredAsset[]> {
+  if (slug.startsWith('.')) return [];
+  const slugPath = join(logosDir, slug);
+
+  let slugStat: Awaited<ReturnType<typeof lstat>>;
+  try {
+    slugStat = await lstat(slugPath);
+  } catch (err) {
+    const e = err as NodeJS.ErrnoException;
+    if (e.code === 'ENOENT') return [];
+    throw new ManifestIOError(`Failed to stat ${slugPath}: ${e.message}`, slugPath, e.code);
+  }
+
+  if (slugStat.isSymbolicLink()) {
+    if (await isDirectoryTarget(slugPath)) {
+      warnEscaped(slugPath);
+    }
+    return [];
+  }
+  if (!slugStat.isDirectory()) return [];
+
+  if (!(await isContainedAsync(slugPath, realLogosDir))) {
+    warnEscaped(slugPath);
+    return [];
+  }
+
+  const found: DiscoveredAsset[] = [];
+  const slugEntries = await readdirOrEmpty(slugPath);
+  const galleryDirs: string[] = [];
+  let hasModelDir = false;
+
+  for (const entry of slugEntries) {
+    if (entry.name.startsWith('.')) continue;
+    const full = join(slugPath, entry.name);
+    const lowerExt = extname(entry.name).toLowerCase();
 
     // Primary: direct child files literally named readme.<ext>.
-    const rootFiles = globSync('*', { cwd: slugPath, nodir: true, follow: false })
-      .filter(f => IMAGE_EXTENSIONS.has(extname(f).toLowerCase()) && /^readme\./i.test(f))
-      .filter(f => {
-        const full = join(slugPath, f);
-        const safe = isContained(full, logosRealPath);
-        if (!safe) warnEscaped(full);
-        return safe;
-      });
-    for (const f of rootFiles) {
-      const rel = `${slug}/${f}`;
-      found.push({ file: rel, key: `logos/${rel}`.replace(/\\/g, '/'), role: 'primary' });
-    }
-
-    // Gallery: one direct subfolder level; files directly inside it (no
-    // further nesting is tracked — keeps the scan bounded, not recursive).
-    // getGalleryFolders already applies its own containment check to `sub`.
-    for (const sub of getGalleryFolders(slug, logosDir)) {
-      const subPath = join(slugPath, sub);
-      const galleryFiles = globSync('*', { cwd: subPath, nodir: true, follow: false })
-        .filter(f => IMAGE_EXTENSIONS.has(extname(f).toLowerCase()))
-        .filter(f => {
-          const full = join(subPath, f);
-          const safe = isContained(full, logosRealPath);
-          if (!safe) warnEscaped(full);
-          return safe;
-        });
-      for (const f of galleryFiles) {
-        const rel = `${slug}/${sub}/${f}`;
-        found.push({ file: rel, key: `logos/${rel}`.replace(/\\/g, '/'), role: 'gallery', gallery: sub });
+    if (IMAGE_EXTENSIONS.has(lowerExt) && /^readme\./i.test(entry.name)) {
+      if (await isNonDirectoryLike(entry, full)) {
+        if (await isContainedAsync(full, realLogosDir)) {
+          const rel = `${slug}/${entry.name}`;
+          found.push({ file: rel, key: `logos/${rel}`.replace(/\\/g, '/'), role: 'primary' });
+        } else {
+          warnEscaped(full);
+        }
+        continue;
       }
     }
 
-    // Model: the RESERVED `model/` subfolder, scanned by its own path so no
-    // model file is ever routed through the gallery branch above (see
-    // MODEL_DIR). Same two-level bound as gallery — files directly inside
-    // model/, no deeper nesting. A nested `model/channels/flat.webp` is
-    // therefore NOT tracked, deliberately and visibly: the spec's layout is
-    // flat (ch_<id>.<ext>) precisely because this scan is bounded, and a
-    // silently-skipped nested file would be the same invisible-defect class
-    // the model role exists to close.
-    const modelPath = join(slugPath, MODEL_DIR);
-    if (existsSync(modelPath) && isContained(modelPath, logosRealPath)) {
-      const modelFiles = globSync('*', { cwd: modelPath, nodir: true, follow: false })
-        .filter(f => MODEL_ASSET_KINDS[extname(f).toLowerCase()] !== undefined)
-        .filter(f => {
-          const full = join(modelPath, f);
-          const safe = isContained(full, logosRealPath);
-          if (!safe) warnEscaped(full);
-          return safe;
-        });
-      for (const f of modelFiles) {
-        const rel = `${slug}/${MODEL_DIR}/${f}`;
-        const kind = MODEL_ASSET_KINDS[extname(f).toLowerCase()]!;
-        found.push({
-          file: rel,
-          key: `logos/${rel}`.replace(/\\/g, '/'),
-          role: kind.role,
-          format: kind.format,
-        });
+    // Reserved model/ subfolder — never routed through gallery scanning.
+    if (entry.name === MODEL_DIR) {
+      if (await isDirectoryLike(entry, full)) {
+        if (await isContainedAsync(full, realLogosDir)) {
+          hasModelDir = true;
+        } else {
+          warnEscaped(full);
+        }
+      }
+      continue;
+    }
+
+    if (isGalleryScratchDir(entry.name)) continue;
+
+    if (await isDirectoryLike(entry, full)) {
+      if (await isContainedAsync(full, realLogosDir)) {
+        galleryDirs.push(entry.name);
+      } else {
+        warnEscaped(full);
       }
     }
   }
 
-  // Sort by the FINAL key shape (logos/<file> with / separators) so that the
-  // manifest's key order matches a downstream `[...Object.keys(assets)].sort()`
-  // regardless of host OS path separator.
-  found.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  if (galleryDirs.length > 0) {
+    galleryDirs.sort();
+    const galleryLists = await mapWithConcurrency(galleryDirs, HASH_CONCURRENCY, async (sub) => {
+      const subPath = join(slugPath, sub);
+      const subEntries = await readdirOrEmpty(subPath);
+      const items: DiscoveredAsset[] = [];
+      for (const gEntry of subEntries) {
+        if (gEntry.name.startsWith('.')) continue;
+        if (!IMAGE_EXTENSIONS.has(extname(gEntry.name).toLowerCase())) continue;
+        const gFull = join(subPath, gEntry.name);
+        if (!(await isNonDirectoryLike(gEntry, gFull))) continue;
+        if (!(await isContainedAsync(gFull, realLogosDir))) {
+          warnEscaped(gFull);
+          continue;
+        }
+        const rel = `${slug}/${sub}/${gEntry.name}`;
+        items.push({
+          file: rel,
+          key: `logos/${rel}`.replace(/\\/g, '/'),
+          role: 'gallery',
+          gallery: sub,
+        });
+      }
+      return items;
+    });
+    for (const list of galleryLists) {
+      found.push(...list);
+    }
+  }
 
-  const assets: Record<string, AssetEntry> = {};
-  for (const { file, key, role, gallery, format } of found) {
-    const fullPath = join(logosDir, file);
+  if (hasModelDir) {
+    const modelPath = join(slugPath, MODEL_DIR);
+    const modelEntries = await readdirOrEmpty(modelPath);
+    for (const mEntry of modelEntries) {
+      if (mEntry.name.startsWith('.')) continue;
+      const kind = MODEL_ASSET_KINDS[extname(mEntry.name).toLowerCase()];
+      if (!kind) continue;
+      const mFull = join(modelPath, mEntry.name);
+      if (!(await isNonDirectoryLike(mEntry, mFull))) continue;
+      if (!(await isContainedAsync(mFull, realLogosDir))) {
+        warnEscaped(mFull);
+        continue;
+      }
+      const rel = `${slug}/${MODEL_DIR}/${mEntry.name}`;
+      found.push({
+        file: rel,
+        key: `logos/${rel}`.replace(/\\/g, '/'),
+        role: kind.role,
+        format: kind.format,
+      });
+    }
+  }
+
+  return found;
+}
+
+/**
+ * Stat and stream-hash discovered assets under a bounded worker pool,
+ * emitting keys in deterministic lexicographical order regardless of
+ * worker completion order.
+ */
+async function hashDiscoveredAssets(
+  logosDir: string,
+  discovered: readonly DiscoveredAsset[]
+): Promise<Record<string, AssetEntry>> {
+  const sorted = [...discovered].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+
+  const computed = await mapWithConcurrency(sorted, HASH_CONCURRENCY, async (item) => {
+    const fullPath = join(logosDir, item.file);
     let size: number;
     try {
-      size = statSync(fullPath).size;
+      size = (await stat(fullPath)).size;
     } catch (err) {
       const e = err as NodeJS.ErrnoException;
       throw new ManifestIOError(
@@ -557,14 +741,69 @@ export function generateManifest(logosDir: string): Manifest {
         e.code
       );
     }
-    assets[key] = {
-      hash: hashFile(fullPath),
+    const hash = await hashFileAsync(fullPath);
+    const entry: AssetEntry = {
+      hash,
       size,
-      format: format ?? detectFormat(fullPath),
-      role,
-      ...(gallery ? { gallery } : {}),
+      format: item.format ?? detectFormat(fullPath),
+      role: item.role,
+      ...(item.gallery ? { gallery: item.gallery } : {}),
     };
+    return [item.key, entry] as const;
+  });
+
+  const assets: Record<string, AssetEntry> = {};
+  for (const [key, entry] of computed) {
+    assets[key] = entry;
   }
+  return assets;
+}
+
+/**
+ * Scan and hash all tracked assets belonging to a single slug under `logosDir`.
+ * Shared per-slug scanning primitive backing `updateManifestForSlug` and
+ * matching `generateManifest`'s per-slug traversal semantics.
+ */
+export async function scanSlugAssets(
+  logosDir: string,
+  realLogosDir: string | null,
+  slug: string
+): Promise<Record<string, AssetEntry>> {
+  const discovered = await discoverSlugFiles(logosDir, realLogosDir, slug);
+  return hashDiscoveredAssets(logosDir, discovered);
+}
+
+/**
+ * Generate a manifest from a BOUNDED two-level async scan of logosDir:
+ *   <slug>/readme.<ext>          -> role "primary" (the one canonical logo)
+ *   <slug>/model/<file>          -> roles "model" | "channel" | "model-manifest"
+ *                                   (RESERVED dir, scanned by its own path via
+ *                                   MODEL_ASSET_KINDS — never through
+ *                                   SUPPORTED_FORMATS, and never as a gallery)
+ *   <slug>/<anyDir>/<file>.<ext> -> role "gallery", gallery: <anyDir> (files
+ *                                   directly inside the subfolder; no deeper
+ *                                   nesting is tracked)
+ */
+export async function generateManifest(logosDir: string): Promise<Manifest> {
+  const logosRealPath = await safeRealpathAsync(logosDir);
+  const rootEntries = await readdirOrEmpty(logosDir);
+
+  const slugCandidates: string[] = [];
+  for (const entry of rootEntries) {
+    if (entry.name.startsWith('.')) continue;
+    const full = join(logosDir, entry.name);
+    if (await isDirectoryLike(entry, full)) {
+      slugCandidates.push(entry.name);
+    }
+  }
+
+  const perSlugLists = await mapWithConcurrency(
+    slugCandidates,
+    HASH_CONCURRENCY,
+    slug => discoverSlugFiles(logosDir, logosRealPath, slug)
+  );
+
+  const assets = await hashDiscoveredAssets(logosDir, perSlugLists.flat());
 
   return {
     version: '1.0',
@@ -659,10 +898,87 @@ export function readManifest(manifestPath: string): Manifest {
   return parsed;
 }
 
+/**
+ * Incrementally update `manifest.json` for a single mutated `slug` without
+ * re-walking or re-hashing unrelated slugs across `logosDir`.
+ *
+ * Contract:
+ *   - Reads `manifestPath` via `readManifest(manifestPath)`.
+ *   - If `manifestPath` does not exist yet (`ManifestIOError` with `code === 'ENOENT'`),
+ *     falls back cleanly to `await generateManifest(logosDir)` + `writeManifest(...)`.
+ *   - Fails loudly on `ManifestParseError` so a corrupt manifest is never
+ *     silently overwritten with partial state.
+ *   - Strips all existing keys prefixed `logos/${slug}/`, scans ONLY `slug` on
+ *     disk (producing `{}` when the slug directory was removed), merges the
+ *     updated entries, sorts ALL asset keys lexicographically, refreshes
+ *     `generated`, and writes atomically via `writeManifest`.
+ */
+export async function updateManifestForSlug(
+  logosDir: string,
+  manifestPath: string,
+  slug: string
+): Promise<Manifest> {
+  if (!slug || slug.trim().length === 0 || isUnsafePathSegment(slug)) {
+    throw new ManifestIOError(
+      `Invalid slug "${slug}" (${SEGMENT_CHAR_HINT}).`,
+      slug,
+      'EINVAL'
+    );
+  }
+
+  let existing: Manifest | null = null;
+  try {
+    existing = readManifest(manifestPath);
+  } catch (err) {
+    if (err instanceof ManifestIOError && err.code === 'ENOENT') {
+      existing = null;
+    } else {
+      throw err;
+    }
+  }
+
+  if (existing === null) {
+    const fresh = await generateManifest(logosDir);
+    writeManifest(fresh, manifestPath);
+    return fresh;
+  }
+
+  const realLogosDir = await safeRealpathAsync(logosDir);
+  const slugAssets = await scanSlugAssets(logosDir, realLogosDir, slug);
+
+  const slugPrefix = `logos/${slug}/`;
+  const mergedEntries: Array<[string, AssetEntry]> = [];
+  for (const [key, entry] of Object.entries(existing.assets)) {
+    if (!key.startsWith(slugPrefix)) {
+      mergedEntries.push([key, entry]);
+    }
+  }
+  for (const [key, entry] of Object.entries(slugAssets)) {
+    mergedEntries.push([key, entry]);
+  }
+
+  mergedEntries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+
+  const assets: Record<string, AssetEntry> = {};
+  for (const [key, entry] of mergedEntries) {
+    assets[key] = entry;
+  }
+
+  const updated: Manifest = {
+    version: existing.version || '1.0',
+    generated: new Date().toISOString(),
+    algorithm: existing.algorithm || 'sha256',
+    assets,
+  };
+
+  writeManifest(updated, manifestPath);
+  return updated;
+}
+
 /** Verify current files against a stored manifest */
-export function verifyManifest(manifestPath: string, logosDir: string): VerifyResult {
+export async function verifyManifest(manifestPath: string, logosDir: string): Promise<VerifyResult> {
   const stored = readManifest(manifestPath);
-  const current = generateManifest(logosDir);
+  const current = await generateManifest(logosDir);
 
   const storedKeys = new Set(Object.keys(stored.assets));
   const currentKeys = new Set(Object.keys(current.assets));

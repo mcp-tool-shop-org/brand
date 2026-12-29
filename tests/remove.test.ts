@@ -105,8 +105,8 @@ function seedGalleryFile(slug: string, gallery: string, name: string, content = 
   writeFileSync(join(dir, name), content);
 }
 
-function seedManifest(): void {
-  writeManifest(generateManifest(logosDir), manifestPath);
+async function seedManifest(): Promise<void> {
+  writeManifest(await generateManifest(logosDir), manifestPath);
 }
 
 // -----------------------------------------------------------------------
@@ -116,7 +116,7 @@ describe('runRemove — whole-slug removal', () => {
     seedGalleryFile('widget', 'gallery', 'a.png');
     seedGalleryFile('widget', 'gallery', 'b.png');
     seedPrimary('other'); // untouched sibling slug
-    seedManifest();
+    await seedManifest();
 
     await runRemove({ slug: 'widget', logos: logosDir, yes: true });
 
@@ -143,7 +143,7 @@ describe('runRemove — gallery-only removal', () => {
   it('removes only the named gallery folder, leaving the primary logo intact', async () => {
     seedPrimary('widget');
     seedGalleryFile('widget', 'gallery', 'a.png');
-    seedManifest();
+    await seedManifest();
 
     await runRemove({ slug: 'widget', gallery: 'gallery', logos: logosDir, yes: true });
 
@@ -171,7 +171,7 @@ describe('runRemove — --dry-run makes zero filesystem changes', () => {
   it('does not touch the slug directory or an existing manifest.json (byte-identical after)', async () => {
     seedPrimary('widget', 'png', 'primary-bytes');
     seedGalleryFile('widget', 'gallery', 'a.png', 'gallery-bytes');
-    seedManifest();
+    await seedManifest();
 
     const beforeManifest = readFileSync(manifestPath, 'utf-8');
     const beforePrimary = readFileSync(join(logosDir, 'widget', 'readme.png'), 'utf-8');
@@ -280,7 +280,7 @@ describe('runRemove — nonexistent slug', () => {
 
   it('does not touch an existing manifest', async () => {
     seedPrimary('widget');
-    seedManifest();
+    await seedManifest();
     const before = readFileSync(manifestPath, 'utf-8');
 
     await expectExit(2, () => runRemove({ slug: 'nope', logos: logosDir, yes: true }));
@@ -330,11 +330,11 @@ describe('runRemove — manifest regenerated and verifies clean afterwards', () 
     seedPrimary('widget');
     seedGalleryFile('widget', 'gallery', 'a.png');
     seedPrimary('other');
-    seedManifest();
+    await seedManifest();
 
     await runRemove({ slug: 'widget', logos: logosDir, yes: true });
 
-    const result = verifyManifest(manifestPath, logosDir);
+    const result = await verifyManifest(manifestPath, logosDir);
     expect(result.ok).toBe(true);
     expect(result.added).toEqual([]);
     expect(result.removed).toEqual([]);
@@ -344,11 +344,11 @@ describe('runRemove — manifest regenerated and verifies clean afterwards', () 
   it('is clean after a gallery-only removal too', async () => {
     seedPrimary('widget');
     seedGalleryFile('widget', 'gallery', 'a.png');
-    seedManifest();
+    await seedManifest();
 
     await runRemove({ slug: 'widget', gallery: 'gallery', logos: logosDir, yes: true });
 
-    const result = verifyManifest(manifestPath, logosDir);
+    const result = await verifyManifest(manifestPath, logosDir);
     expect(result.ok).toBe(true);
   });
 
@@ -359,7 +359,7 @@ describe('runRemove — manifest regenerated and verifies clean afterwards', () 
     await runRemove({ slug: 'widget', logos: logosDir, yes: true });
 
     expect(existsSync(manifestPath)).toBe(true);
-    const result = verifyManifest(manifestPath, logosDir);
+    const result = await verifyManifest(manifestPath, logosDir);
     expect(result.ok).toBe(true);
   });
 });
@@ -474,7 +474,7 @@ describe('runRemove — idempotent follow-up state', () => {
 describe('runRemove — swap failure reporting is honest', () => {
   it('says the content was restored only when the restore actually succeeded', async () => {
     seedPrimary('widget');
-    seedManifest();
+    await seedManifest();
     // Force manifest regeneration to fail: make the manifest path a directory.
     rmSync(manifestPath, { force: true });
     mkdirSync(manifestPath, { recursive: true });
@@ -493,7 +493,7 @@ describe('runRemove — swap failure reporting is honest', () => {
     seedGalleryFile('widget', 'turnarounds', 'a.png');
     const customManifest = join(tempDir, 'custom-dir', 'custom.manifest.json');
     mkdirSync(join(tempDir, 'custom-dir'), { recursive: true });
-    writeManifest(generateManifest(logosDir), customManifest);
+    writeManifest(await generateManifest(logosDir), customManifest);
 
     await expectExit(2, () =>
       runRemove({ slug: 'widget', gallery: 'bad\x00gal', logos: logosDir, manifest: customManifest, yes: true }),
@@ -503,5 +503,52 @@ describe('runRemove — swap failure reporting is honest', () => {
     expect(process.exitCode).toBeUndefined();
     const updated = readManifest(customManifest);
     expect(Object.keys(updated.assets)).toEqual(['logos/widget/readme.png']);
+  });
+});
+
+describe('runRemove — incremental manifest equivalence & corrupt-manifest safety (P2 9bfccaef)', () => {
+  it('produces byte-identical assets to fresh generateManifest on both gallery and whole-slug removal without re-hashing unrelated slugs', async () => {
+    seedPrimary('alpha');
+    seedPrimary('widget');
+    seedGalleryFile('widget', 'gallery', 'a.png');
+    seedGalleryFile('widget', 'turnarounds', 'b.png');
+    seedPrimary('widget-pro');
+    seedPrimary('zeta');
+    await seedManifest();
+
+    // 1. Single-gallery removal
+    await runRemove({ slug: 'widget', gallery: 'gallery', logos: logosDir, yes: true });
+    const afterGalleryRemove = readManifest(manifestPath);
+    const freshAfterGallery = await generateManifest(logosDir);
+    expect(JSON.stringify(afterGalleryRemove.assets)).toBe(JSON.stringify(freshAfterGallery.assets));
+
+    // Plant sentinel hashes on unrelated slugs (including prefix-neighbor widget-pro) to prove
+    // whole-slug removal of widget never re-hashes or strips them.
+    const sentinelHash = 'sha256:' + 'e'.repeat(64);
+    afterGalleryRemove.assets['logos/alpha/readme.png']!.hash = sentinelHash;
+    afterGalleryRemove.assets['logos/widget-pro/readme.png']!.hash = sentinelHash;
+    writeManifest(afterGalleryRemove, manifestPath);
+
+    // 2. Whole-slug removal
+    await runRemove({ slug: 'widget', logos: logosDir, yes: true });
+    const afterSlugRemove = readManifest(manifestPath);
+    expect(Object.keys(afterSlugRemove.assets).some(k => k.startsWith('logos/widget/'))).toBe(false);
+    expect(afterSlugRemove.assets['logos/alpha/readme.png']?.hash).toBe(sentinelHash);
+    expect(afterSlugRemove.assets['logos/widget-pro/readme.png']?.hash).toBe(sentinelHash);
+
+    // Restore real hashes via fresh scan and verify key set matches 100%.
+    const freshAfterSlug = await generateManifest(logosDir);
+    expect(Object.keys(afterSlugRemove.assets)).toEqual(Object.keys(freshAfterSlug.assets));
+  });
+
+  it('restores removed content and leaves a corrupt manifest.json untouched when ManifestParseError occurs', async () => {
+    seedPrimary('widget');
+    const corrupt = '{ broken-json';
+    writeFileSync(manifestPath, corrupt, 'utf-8');
+
+    await expectExit(3, () => runRemove({ slug: 'widget', logos: logosDir, yes: true }));
+
+    expect(existsSync(join(logosDir, 'widget', 'readme.png'))).toBe(true);
+    expect(readFileSync(manifestPath, 'utf-8')).toBe(corrupt);
   });
 });

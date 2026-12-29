@@ -81,7 +81,7 @@ describe('runRemove — restore also fails', () => {
 
     mkdirSync(join(logosDir, 'widget'), { recursive: true });
     writeFileSync(join(logosDir, 'widget', 'readme.png'), 'fake-png');
-    writeManifest(generateManifest(logosDir), manifestPath);
+    writeManifest(await generateManifest(logosDir), manifestPath);
 
     // Force manifest regeneration to fail: the manifest path becomes a directory.
     rmSync(manifestPath, { force: true });
