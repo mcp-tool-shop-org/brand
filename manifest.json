@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generated": "2026-12-17T17:22:38.117Z",
+  "generated": "2026-12-31T07:05:01.866Z",
   "algorithm": "sha256",
   "assets": {
     "logos/Attestia-Desktop/readme.png": {
@@ -601,8 +601,8 @@
       "role": "primary"
     },
     "logos/facet/readme.png": {
-      "hash": "sha256:ebdb333c7606d3d76952dd9899b9318676e43dc3e2ee5d2b736eb033267fdfc9",
-      "size": 1067365,
+      "hash": "sha256:ee4b3996713579a42df4cb964574bafed78d2b16cb4d07b8c1e66d0327f5c754",
+      "size": 1222951,
       "format": "png",
       "role": "primary"
     },
