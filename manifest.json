@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generated": "2027-01-01T11:41:36.000Z",
+  "generated": "2027-01-01T12:37:49.031Z",
   "algorithm": "sha256",
   "assets": {
     "logos/Attestia-Desktop/readme.png": {
@@ -276,6 +276,12 @@
     "logos/backpropagate/readme.png": {
       "hash": "sha256:ca1a753e1f8aa5ab8d8717c4303e40fb35cb5bee4fe6b32d7185bda004231b9f",
       "size": 859022,
+      "format": "png",
+      "role": "primary"
+    },
+    "logos/boss-fight/readme.png": {
+      "hash": "sha256:745136add7c68de6014163b3699c3e2b35bdf57eba25a091290dc9abd4be485c",
+      "size": 112983,
       "format": "png",
       "role": "primary"
     },
