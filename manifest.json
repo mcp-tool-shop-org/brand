@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generated": "2026-12-31T07:05:01.866Z",
+  "generated": "2027-01-01T11:41:36.000Z",
   "algorithm": "sha256",
   "assets": {
     "logos/Attestia-Desktop/readme.png": {
@@ -732,6 +732,12 @@
       "format": "png",
       "role": "primary"
     },
+    "logos/living-scenes/readme.png": {
+      "hash": "sha256:f48b20c2108562aedbed9fccaa794c00d8be2301591a6a58b02ab6c5733b26e5",
+      "size": 93702,
+      "format": "png",
+      "role": "primary"
+    },
     "logos/llm-sync-drive/readme.png": {
       "hash": "sha256:c394b89e2e2afdfb5403442afda1c03d4f2da0047428ee550f60ab4865b2363d",
       "size": 1211646,
@@ -1345,6 +1351,12 @@
     "logos/saints-mile/readme.png": {
       "hash": "sha256:bb6cddaaa2e1c47af5d37c074695c813c22976df74ce5c5469608ed385ee4a5b",
       "size": 3307959,
+      "format": "png",
+      "role": "primary"
+    },
+    "logos/scene-supply/readme.png": {
+      "hash": "sha256:5ca678350c7a080bf17984683cf0125ce9eaffbc72f064da16586f213beb4dc9",
+      "size": 101308,
       "format": "png",
       "role": "primary"
     },
