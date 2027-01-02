@@ -208,3 +208,21 @@ describe('site/src/pages/[slug]/view.astro security & a11y contracts', () => {
     expect(revealBtnMatch?.[0]).toContain('focus-visible:outline-offset-[-2px]');
   });
 });
+
+describe('site/src/components/Search.astro WCAG 2.2 SC 4.1.3 live status contract (7efe1860)', () => {
+  const SEARCH_ASTRO_PATH = resolve(__dirname, '..', 'site', 'src', 'components', 'Search.astro');
+
+  it('mounts a persistent role="status" live region and mirrors Pagefind message updates', () => {
+    const src = readFileSync(SEARCH_ASTRO_PATH, 'utf-8');
+    expect(src).toContain('data-st-search-status');
+    expect(src).toContain('role="status"');
+    expect(src).toContain('aria-live="polite"');
+    expect(src).toContain('aria-atomic="true"');
+    expect(src).toContain("searchRoot.querySelector('.pagefind-ui__message')");
+    expect(src).toContain('new MutationObserver(syncStatus)');
+    expect(src).toContain('characterData: true');
+    expect(src).toContain('liveStatus.textContent = nextMessage');
+    expect(src).not.toContain("setAttribute('role', 'status')");
+    expect(src).not.toContain("setAttribute('aria-live'");
+  });
+});
