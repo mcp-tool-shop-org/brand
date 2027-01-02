@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generated": "2027-01-01T12:37:49.031Z",
+  "generated": "2027-01-02T18:00:53.062Z",
   "algorithm": "sha256",
   "assets": {
     "logos/Attestia-Desktop/readme.png": {
@@ -249,6 +249,12 @@
       "format": "png",
       "role": "primary"
     },
+    "logos/asset-forge/readme.png": {
+      "hash": "sha256:0888a959b476efee7d8953ec745f3f225a38d79ccc0c38d5b8f61745f1ca8a59",
+      "size": 796871,
+      "format": "png",
+      "role": "primary"
+    },
     "logos/audiobooker/readme.jpg": {
       "hash": "sha256:645963f51c2e864f58c600ad43905de4756bfc551f35a18f4dc64df4ece10c58",
       "size": 214376,
@@ -276,6 +282,12 @@
     "logos/backpropagate/readme.png": {
       "hash": "sha256:ca1a753e1f8aa5ab8d8717c4303e40fb35cb5bee4fe6b32d7185bda004231b9f",
       "size": 859022,
+      "format": "png",
+      "role": "primary"
+    },
+    "logos/blindpanel/readme.png": {
+      "hash": "sha256:2e0f021343521e23b49f7a3557461f2631311a35effa3db426c3f35303b5d502",
+      "size": 738088,
       "format": "png",
       "role": "primary"
     },
@@ -1198,9 +1210,21 @@
       "format": "png",
       "role": "primary"
     },
+    "logos/portlight-ships/readme.png": {
+      "hash": "sha256:a6f98b270f18110b0caa29fe5f8d183fbf8214c35a461a301b50d2aa137ba268",
+      "size": 764577,
+      "format": "png",
+      "role": "primary"
+    },
     "logos/portlight/readme.png": {
       "hash": "sha256:335376f8f97b64b8ae56eb1f0efde6e2c3e1a034e5b0c093144dabed1bbdeacb",
       "size": 1735868,
+      "format": "png",
+      "role": "primary"
+    },
+    "logos/portrait-forge/readme.png": {
+      "hash": "sha256:383966ddc5f5fb0306ac0ac9de83ed4d5135074ccc53599750576f5d6bb303ad",
+      "size": 745363,
       "format": "png",
       "role": "primary"
     },
@@ -1378,6 +1402,12 @@
       "format": "png",
       "role": "primary"
     },
+    "logos/session-record/readme.png": {
+      "hash": "sha256:b528285536bee71c67b1fbbd2c9748364130c7a75aba554caab1b5a4514132f2",
+      "size": 644606,
+      "format": "png",
+      "role": "primary"
+    },
     "logos/shipcheck/readme.jpg": {
       "hash": "sha256:69ee1cdc2732713942b84430d8a6e9b2d5ccc93369a9a8cc3a21882c6998ca16",
       "size": 134994,
@@ -1450,6 +1480,12 @@
       "format": "png",
       "role": "primary"
     },
+    "logos/sprite-foundry-2p5d/readme.png": {
+      "hash": "sha256:d329a7a81e7437a651e44333dfbd0d4033c1bc94b6423112596f74e62311373e",
+      "size": 733089,
+      "format": "png",
+      "role": "primary"
+    },
     "logos/sprite-foundry-packs/readme.png": {
       "hash": "sha256:d00ec45807b283ee83d7fc717c6507dc0b0129d0e87740b75ac9d5124136b90e",
       "size": 1830250,
@@ -1459,6 +1495,12 @@
     "logos/sprite-foundry/readme.png": {
       "hash": "sha256:d00ec45807b283ee83d7fc717c6507dc0b0129d0e87740b75ac9d5124136b90e",
       "size": 1830250,
+      "format": "png",
+      "role": "primary"
+    },
+    "logos/sprite-motion-mcp/readme.png": {
+      "hash": "sha256:67216bf58eb3c336fcf9f0bd781658ef05db02653cce1f4ffb196a8bcc017db1",
+      "size": 675120,
       "format": "png",
       "role": "primary"
     },
