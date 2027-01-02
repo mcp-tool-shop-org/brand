@@ -1,17 +1,18 @@
 # brand: how it works
 
-Mapped at 2026-12-29 from commit 7775af3 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 94d294a by Atlas 1.28.0.
 
 ## What this is
 
-11 parts, mostly images (286 files) and Markdown (61); code in TypeScript (45), JavaScript (8), Astro (4), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.
+11 parts, mostly images (297 files) and Markdown (61); code in TypeScript (45), JavaScript (8), Astro (4), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.
 
-## What changed since 2026-12-29 (8b87d56)
+## What changed since 2026-12-29 (7775af3)
 
-- CI now also runs tests/sync-org-logos.test.ts.
-- Release now also runs tests/sync-org-logos.test.ts.
-- scripts/sync-org-logos.sh is now also read by tests/sync-org-logos.test.ts.
-- 3 files added and 5 changed content, across 3 parts.
+- logos/asset-forge/readme.png is now read by manifest.json.
+- logos/blindpanel/readme.png is now read by manifest.json.
+- logos/boss-fight/readme.png is now read by manifest.json.
+- And 8 more new writers and readers of places.
+- 11 files added and 7 changed content, across 5 parts.
 
 ## What comes in
 
@@ -55,9 +56,7 @@ CI writes nothing this map can see.
 
 ## What tends to change together
 
-No two source files, other than a file and its own test, changed together often enough to name.
-
-2 files changed together with their own tests, as expected.
+No two source files changed together often enough to name.
 
 Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do.
 
@@ -83,7 +82,7 @@ Every tracked place code writes here is edited by people too; see Hand-authored.
 
 People write .claude/, .githooks/, .github/, assets/, docs/, logos/ and site/. Nothing in this repository writes to them.
 
-- **manifest.json** is written by .github/workflows/sync.yml, and by people: 62 of its 63 commits in the window are theirs.
+- **manifest.json** is written by .github/workflows/sync.yml, and by people: 65 of its 66 commits in the window are theirs.
 
 ## Where to start
 

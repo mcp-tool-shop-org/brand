@@ -126,6 +126,10 @@
       "externals": 0,
       "files": [
         {
+          "hash": "4d5573e74b96665ebb1efe26502f9dc5c1ad6ccf8d3ca5db8777bdc51a6ff217",
+          "path": "assets/facet/master.jpg"
+        },
+        {
           "hash": "d24a64e18407d4dcbb68975811bfd888ff6f22eea3fc4429e78f8dfd2aa32c17",
           "path": "assets/logo.jpg"
         },
@@ -360,6 +364,10 @@
           "path": "logos/aspire-si/readme.png"
         },
         {
+          "hash": "0888a959b476efee7d8953ec745f3f225a38d79ccc0c38d5b8f61745f1ca8a59",
+          "path": "logos/asset-forge/readme.png"
+        },
+        {
           "hash": "645963f51c2e864f58c600ad43905de4756bfc551f35a18f4dc64df4ece10c58",
           "path": "logos/audiobooker/readme.jpg"
         },
@@ -378,6 +386,14 @@
         {
           "hash": "ca1a753e1f8aa5ab8d8717c4303e40fb35cb5bee4fe6b32d7185bda004231b9f",
           "path": "logos/backpropagate/readme.png"
+        },
+        {
+          "hash": "2e0f021343521e23b49f7a3557461f2631311a35effa3db426c3f35303b5d502",
+          "path": "logos/blindpanel/readme.png"
+        },
+        {
+          "hash": "745136add7c68de6014163b3699c3e2b35bdf57eba25a091290dc9abd4be485c",
+          "path": "logos/boss-fight/readme.png"
         },
         {
           "hash": "d79081d725d1bac4617f5de3ae36cb76a8ed393c06f87076852057cf6fa30859",
@@ -588,7 +604,7 @@
           "path": "logos/escape-the-valley/readme.png"
         },
         {
-          "hash": "ebdb333c7606d3d76952dd9899b9318676e43dc3e2ee5d2b736eb033267fdfc9",
+          "hash": "ee4b3996713579a42df4cb964574bafed78d2b16cb4d07b8c1e66d0327f5c754",
           "path": "logos/facet/readme.png"
         },
         {
@@ -682,6 +698,10 @@
         {
           "hash": "c3629292c735e4cd3775ad156c233a1f4d01510c95e2d2d85a5e83dd5715bffa",
           "path": "logos/linux-dev-typer/readme.png"
+        },
+        {
+          "hash": "f48b20c2108562aedbed9fccaa794c00d8be2301591a6a58b02ab6c5733b26e5",
+          "path": "logos/living-scenes/readme.png"
         },
         {
           "hash": "c394b89e2e2afdfb5403442afda1c03d4f2da0047428ee550f60ab4865b2363d",
@@ -1000,8 +1020,16 @@
           "path": "logos/portlight-horizons/readme.png"
         },
         {
+          "hash": "a6f98b270f18110b0caa29fe5f8d183fbf8214c35a461a301b50d2aa137ba268",
+          "path": "logos/portlight-ships/readme.png"
+        },
+        {
           "hash": "335376f8f97b64b8ae56eb1f0efde6e2c3e1a034e5b0c093144dabed1bbdeacb",
           "path": "logos/portlight/readme.png"
+        },
+        {
+          "hash": "383966ddc5f5fb0306ac0ac9de83ed4d5135074ccc53599750576f5d6bb303ad",
+          "path": "logos/portrait-forge/readme.png"
         },
         {
           "hash": "e893180cc116a4c68469db2059f4a315cb17146e6672a3cb674a006f95d5cb14",
@@ -1108,12 +1136,20 @@
           "path": "logos/saints-mile/readme.png"
         },
         {
+          "hash": "5ca678350c7a080bf17984683cf0125ce9eaffbc72f064da16586f213beb4dc9",
+          "path": "logos/scene-supply/readme.png"
+        },
+        {
           "hash": "9a277418b8d68b324ca3b92c360bd4d6e21a434d4944ee56dafc979b3984ae36",
           "path": "logos/sensor-dramaturg/readme.png"
         },
         {
           "hash": "4ff65e320a530ee6a3e54fb92761ebf5ce99c6893f6c95b2035c61eb79a257a5",
           "path": "logos/sensor-humor/readme.png"
+        },
+        {
+          "hash": "b528285536bee71c67b1fbbd2c9748364130c7a75aba554caab1b5a4514132f2",
+          "path": "logos/session-record/readme.png"
         },
         {
           "hash": "69ee1cdc2732713942b84430d8a6e9b2d5ccc93369a9a8cc3a21882c6998ca16",
@@ -1164,12 +1200,20 @@
           "path": "logos/sprite-creator-studio/readme.png"
         },
         {
+          "hash": "d329a7a81e7437a651e44333dfbd0d4033c1bc94b6423112596f74e62311373e",
+          "path": "logos/sprite-foundry-2p5d/readme.png"
+        },
+        {
           "hash": "d00ec45807b283ee83d7fc717c6507dc0b0129d0e87740b75ac9d5124136b90e",
           "path": "logos/sprite-foundry-packs/readme.png"
         },
         {
           "hash": "d00ec45807b283ee83d7fc717c6507dc0b0129d0e87740b75ac9d5124136b90e",
           "path": "logos/sprite-foundry/readme.png"
+        },
+        {
+          "hash": "67216bf58eb3c336fcf9f0bd781658ef05db02653cce1f4ffb196a8bcc017db1",
+          "path": "logos/sprite-motion-mcp/readme.png"
         },
         {
           "hash": "fa65ed32139ed1cd0ee655ab8bc3a9d43bde6766fee12e4617c02a267c511266",
@@ -1395,7 +1439,7 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "6c910a5b40f4195904a9b7269738e4a91c20fa0ee8ee2b93fe4434cfb6ce6105",
+          "hash": "ba38e6107ea4efd233d402ea8434ac23e227345483a0a31782820d39dbd7617c",
           "path": "manifest.json"
         },
         {
@@ -1593,11 +1637,11 @@
           "path": "site/integrations/model-passthrough.mjs"
         },
         {
-          "hash": "cf7fef1bb583c556e5e0fddc829a422c8ef48a5f86ada50e373528d6d23b74ae",
+          "hash": "062987e07def0a049c23bd8517b601db5dd6c42202cd6f47086f7a4bebec552e",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "5c55fa5c9c8861ebf246598a080cb5cc77d800b634a2f6c0a57e148fe0985fe4",
+          "hash": "382cd114c8a2428106768c91ec358bc143b61d537c6b1e8cbbabf81582a6835c",
           "path": "site/package.json"
         },
         {
@@ -1664,11 +1708,11 @@
           "path": "site/src/components/MarkdownContent.astro"
         },
         {
-          "hash": "162d4923bfef0a7becac195418ada3878b4865cd056379cae5b3e90323ff6d85",
+          "hash": "378f8414bcba7b714ed08b63ac1c8d5cc773818093f99c97e55ee8e42a0b8aa4",
           "importNames": [
             {
               "form": "import",
-              "line": 11,
+              "line": 14,
               "names": [
                 {
                   "name": "default"
@@ -1765,7 +1809,7 @@
           "exports": [
             "getStaticPaths"
           ],
-          "hash": "b694fda41c546fc76c1de2962280dca6cdcd43d6364f6561d03a8f091feed447",
+          "hash": "68411bcef8283ad98d5310afc8b854dfa83ac3f2c5f49c8613e4e7f292dcec04",
           "importNames": [
             {
               "form": "import",
@@ -4196,7 +4240,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "5bea046e7dd429f0d000fbba86257a1e846960aca6aa929fa4b834f1a8dbccdd",
+          "hash": "d0cb642d4779fec19064ee1de43d76aaeaaa878db0f8c42600802ab03ba8aa7b",
           "importNames": [
             {
               "form": "import",
@@ -6333,8 +6377,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "7775af39e1924a2ae04f6833b8f9ac9aeabe79a2",
-    "tracked": 430
+    "commit": "94d294a5b7fb73704d3e655fa0f0f878fa87add9",
+    "tracked": 441
   },
   "landings": [
     {
@@ -7023,6 +7067,17 @@
           "confidence": "config"
         }
       ],
+      "target": "logos/asset-forge/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
       "target": "logos/audiobooker/readme.jpg",
       "writers": []
     },
@@ -7068,6 +7123,28 @@
         }
       ],
       "target": "logos/backpropagate/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "logos/blindpanel/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "logos/boss-fight/readme.png",
       "writers": []
     },
     {
@@ -7892,6 +7969,17 @@
           "confidence": "config"
         }
       ],
+      "target": "logos/living-scenes/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
       "target": "logos/llm-sync-drive/readme.png",
       "writers": []
     },
@@ -8679,7 +8767,29 @@
           "confidence": "config"
         }
       ],
+      "target": "logos/portlight-ships/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
       "target": "logos/portlight/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "logos/portrait-forge/readme.png",
       "writers": []
     },
     {
@@ -8976,6 +9086,17 @@
           "confidence": "config"
         }
       ],
+      "target": "logos/scene-supply/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
       "target": "logos/sensor-dramaturg/readme.png",
       "writers": []
     },
@@ -8988,6 +9109,17 @@
         }
       ],
       "target": "logos/sensor-humor/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "logos/session-record/readme.png",
       "writers": []
     },
     {
@@ -9130,6 +9262,17 @@
           "confidence": "config"
         }
       ],
+      "target": "logos/sprite-foundry-2p5d/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
       "target": "logos/sprite-foundry-packs/readme.png",
       "writers": []
     },
@@ -9142,6 +9285,17 @@
         }
       ],
       "target": "logos/sprite-foundry/readme.png",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "manifest.json",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "logos/sprite-motion-mcp/readme.png",
       "writers": []
     },
     {
@@ -9653,6 +9807,18 @@
     {
       "readers": [
         {
+          "by": "tests/model-viewer-security-a11y.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/components/Search.astro",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
           "by": "site/astro.config.mjs",
           "call": "content-collection",
           "confidence": "ast"
@@ -9900,8 +10066,8 @@
       "manifest": "site/package.json",
       "name": "@mcptoolshop/site-theme",
       "purl": "pkg:npm/%40mcptoolshop/site-theme",
-      "range": "^2.4.2",
-      "version": "2.4.2",
+      "range": "^2.4.3",
+      "version": "2.4.3",
       "versionFrom": "site/package-lock.json"
     },
     {

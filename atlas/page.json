@@ -10,8 +10,8 @@
   ],
   "authoredWritten": [
     {
-      "byPeople": 62,
-      "commits": 63,
+      "byPeople": 65,
+      "commits": 66,
       "place": "manifest.json",
       "writers": [
         ".github/workflows/sync.yml"
@@ -72,60 +72,64 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 3,
+      "added": 11,
       "assigned": 0,
-      "changed": 5,
+      "changed": 7,
       "moved": 0,
-      "parts": 3,
+      "parts": 5,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "door",
-        "sentence": "CI now also runs tests/sync-org-logos.test.ts.",
+        "kind": "landing",
+        "sentence": "logos/asset-forge/readme.png is now read by manifest.json.",
         "subjects": [
-          ".github/workflows/ci.yml",
-          "tests/sync-org-logos.test.ts"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "Release now also runs tests/sync-org-logos.test.ts.",
-        "subjects": [
-          ".github/workflows/release.yml",
-          "tests/sync-org-logos.test.ts"
+          "logos/asset-forge/readme.png",
+          "manifest.json"
         ]
       },
       {
         "kind": "landing",
-        "sentence": "scripts/sync-org-logos.sh is now also read by tests/sync-org-logos.test.ts.",
+        "sentence": "logos/blindpanel/readme.png is now read by manifest.json.",
         "subjects": [
-          "scripts/sync-org-logos.sh",
-          "tests/sync-org-logos.test.ts"
+          "logos/blindpanel/readme.png",
+          "manifest.json"
         ]
       },
       {
+        "kind": "landing",
+        "sentence": "logos/boss-fight/readme.png is now read by manifest.json.",
+        "subjects": [
+          "logos/boss-fight/readme.png",
+          "manifest.json"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "And 8 more new writers and readers of places.",
+        "subjects": []
+      },
+      {
         "kind": "counts",
-        "sentence": "3 files added and 5 changed content, across 3 parts.",
+        "sentence": "11 files added and 7 changed content, across 5 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "8b87d5643556898cd89eaf486303f22ae763828e",
-      "generatedAt": "2026-12-29T17:55:44.174Z"
+      "commit": "7775af39e1924a2ae04f6833b8f9ac9aeabe79a2",
+      "generatedAt": "2026-12-29T22:07:37.864Z"
     },
     "unchanged": false
   },
   "changesTogether": [],
   "changesTogetherNote": [
-    "2 files changed together with their own tests, as expected.",
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
-  "changesTogetherWithTests": 2,
-  "commit": "7775af39e1924a2ae04f6833b8f9ac9aeabe79a2",
+  "changesTogetherWithTests": 0,
+  "commit": "94d294a5b7fb73704d3e655fa0f0f878fa87add9",
   "defaultBranch": "main",
-  "derived": "11 parts, mostly images (286 files) and Markdown (61); code in TypeScript (45), JavaScript (8), Astro (4), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
+  "derived": "11 parts, mostly images (297 files) and Markdown (61); code in TypeScript (45), JavaScript (8), Astro (4), CSS (2) and shell (1). Work enters through 6 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run brand.",
   "doors": [
     {
       "builds": [
@@ -453,7 +457,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-29T22:07:37.864Z",
+  "generatedAt": "2027-01-02T18:00:57.365Z",
   "limits": [
     "6 reads use paths built at run time and are not named here.",
     "1 write goes to places this repository does not track, so it is not listed as generated.",
